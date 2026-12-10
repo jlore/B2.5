@@ -1031,6 +1031,15 @@ csw 25jan2011 LTIME=.false. in eirsrt call
       end if !}
 cxpb !!!!!!!!!!!!!!!!!!!!!!!!!!! EIRENE CALL(S) ENDED !!!!!!!!!!!!!!!!!!!!!!!!!
 
+#ifdef B25_EIRENE
+c*** Eirene stores the standard-surface tallies at NLIM+i, whereas B2.5
+c*** addresses them both as NLIM+i and as NNLIMI+i. The coupling must
+c*** therefore deliver NNLIMI = NLIM (also when there are no additional
+c*** surfaces, in which case Eirene keeps one padding slot, NLIM = 1).
+      call xertst (nnlimi.eq.nlim,
+     . 'eirene_mc: nnlimi <> nlim, surface tallies would be misindexed')
+#endif
+
 ! IYS 20.01.2017 to extend Eirene quantities to guard cells
 #ifdef B25_EIRENE
       if (nnatmi.gt.0) then
