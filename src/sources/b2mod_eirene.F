@@ -1098,12 +1098,17 @@ cxpb  Additional diagnostic for comparison with SOLPS4.0
         sum_wld(1:4,1:2+nnatmi)=0.0_R8
         do istrai = 1, nstrat
           do i=1,ntns
-            sum_wld(ktns(i),1)=sum_wld(ktns(i),1)+
+c*** ktns is not part of the NEUTRALS namelist and is only set by b2plot,
+c*** so it is zero here: fall back to the position of the surface in ltns
+            k=ktns(i)
+            if (k.lt.1) k=i
+            if (k.gt.size(sum_wld,1)) cycle
+            sum_wld(k,1)=sum_wld(k,1)+
      .                         wldnek(nnlimi+ltns(i),istrai)
-            sum_wld(ktns(i),2)=sum_wld(ktns(i),2)+
+            sum_wld(k,2)=sum_wld(k,2)+
      .                         wldnep(nnlimi+ltns(i),istrai)
             do is = 1, nnatmi
-              sum_wld(ktns(i),2+is)=sum_wld(ktns(i),2+is)+
+              sum_wld(k,2+is)=sum_wld(k,2+is)+
      .                                  wldna(nnlimi+ltns(i),is,istrai)
             end do
           end do
