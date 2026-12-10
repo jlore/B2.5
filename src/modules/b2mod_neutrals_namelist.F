@@ -269,6 +269,55 @@ csw 21feb2012
 
       contains
 
+c*** Helpers to address the Eirene non-default standard surfaces that
+c*** are not core surfaces. The core surfaces are those listed in lcns
+c*** and can sit anywhere in the surface list: Uinp writes them first,
+c*** whereas b2us writes them after the recycling surfaces.
+
+      logical function nds_is_core(j)
+c*** true if standard surface j is listed in lcns
+      implicit none
+      integer, intent(in) :: j
+      integer :: i
+      nds_is_core = .false.
+      do i = 1, ncns
+        if (lcns(i).eq.j) nds_is_core = .true.
+      end do
+      return
+      end function nds_is_core
+
+      integer function nds_noncore(k)
+c*** standard-surface number of the k-th non-core surface (0 if none)
+      implicit none
+      integer, intent(in) :: k
+      integer :: j, n
+      nds_noncore = 0
+      n = 0
+      do j = 1, size(lcns)
+        if (nds_is_core(j)) cycle
+        n = n + 1
+        if (n.eq.k) then
+          nds_noncore = j
+          return
+        end if
+      end do
+      return
+      end function nds_noncore
+
+      integer function nds_noncore_pos(j)
+c*** position of standard surface j among the non-core surfaces
+c*** (0 if j is a core surface)
+      implicit none
+      integer, intent(in) :: j
+      integer :: i
+      nds_noncore_pos = 0
+      if (nds_is_core(j)) return
+      do i = 1, j
+        if (.not.nds_is_core(i)) nds_noncore_pos = nds_noncore_pos + 1
+      end do
+      return
+      end function nds_noncore_pos
+
       subroutine alloc_b2mod_neutrals(nsd,
      &  natm_in,nmol_in,nion_in,nstra_in,nsts_in,sput_dst)
       use b2mod_elements

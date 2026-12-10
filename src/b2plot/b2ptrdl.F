@@ -103,7 +103,8 @@ c*** Calculate the load
      ,       (wldrdld(i),i=istart,iend)
           end do !}
         else !}{
-          do j=ncns+1,nsts !{
+          do j=1,nsts !{
+            if (nds_is_core(j)) cycle
             if (eirdiag_nds_ind(j)+1.eq.eirdiag_nds_ind(j+1)) cycle
             istart=iend+1
             iend=iend+eirdiag_nds_ind(j+1)-(eirdiag_nds_ind(j)+1)
@@ -141,7 +142,8 @@ c*** Arrange the output data
         end do !}
       else if (switch%use_eirene.ne.0) then !}{
         jj=0
-        do j=ncns+1,nsts !{
+        do j=1,nsts !{
+          if (nds_is_core(j)) cycle
           if (eirdiag_nds_ind(j)+1.eq.eirdiag_nds_ind(j+1)) cycle
           jj=jj+1
           do i=eirdiag_nds_ind(j)+1,eirdiag_nds_ind(j+1)-1

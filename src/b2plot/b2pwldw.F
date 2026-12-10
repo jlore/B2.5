@@ -382,7 +382,8 @@ c carlis insert wall material for each target element
             k=k+mpg%divFcP(itrg(j),2)
           end do !}
         else if (ft44) then !}{
-          do j=ncns+1,nsts !{
+          do j=1,nsts !{
+            if (nds_is_core(j)) cycle
             if (eirdiag_nds_ind(j)+1.eq.eirdiag_nds_ind(j+1)) cycle
             ntg=ntg+1
             ltgs(ntg)=j
@@ -630,11 +631,12 @@ c*** Wall segment. Reset the target pointer
               end if
             end do !}
           else if (ft44) then !}{
-            do j=ncns+1,nsts !{
+            do j=1,nsts !{
+              if (nds_is_core(j)) cycle
               if (itg.gt.0) cycle
               if (eirdiag_nds_ind(j)+1.eq.eirdiag_nds_ind(j+1)) cycle
               if (k.le.(eirdiag_nds_ind(j+1)-eirdiag_nds_ind(j)-1)) then
-                itg=j-ncns
+                itg=nds_noncore_pos(j)
               else
                 k=k-(eirdiag_nds_ind(j+1)-eirdiag_nds_ind(j)-1)
               end if

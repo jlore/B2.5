@@ -844,7 +844,7 @@ c          print '(1x,20i5)',(lwldlis(i,il),i=1,n)       !###
               end if
               iFc=first_face(ks)
             else if(lelmind(k).gt.nlimi) then !{ recycling surface
-              ks=lelmind(k)-nlimi+ncns
+              ks=nds_noncore(lelmind(k)-nlimi)
               iFc=fnmti_b2(eirdiag_nds_ind(ks)+1) ! first face of surface
             else !}{
               iFc=1  ! dummy index to allow tests to proceed
@@ -1009,7 +1009,7 @@ c*** CCW target
                       if(j.ge.ib(i).and.j.le.ie(i)) then
                         kkk=i
                         if (switch%use_eirene.ne.0) then
-                          ks=i+ncns
+                          ks=nds_noncore(i)
                         else
                           ks=i
                         end if
@@ -1018,7 +1018,7 @@ c*** CCW target
                       if(j.le.ib(i).and.j.ge.ie(i)) then
                         kkk=i
                         if (switch%use_eirene.ne.0) then
-                          ks=i+ncns
+                          ks=nds_noncore(i)
                         else
                           ks=i
                         end if
@@ -1064,7 +1064,8 @@ c                  print '(1x,a,5i5)','j,ke,kb,k,kn : ',j,ke,kb,k,kn!###
                           found=.false.
                           istart=lppp
                           counted=.false.
-                          do i=ncns+1,nstsi
+                          do i=1,nstsi
+                            if (nds_is_core(i)) cycle
                             if (found) cycle
                             found=i.eq.k
                             if (.not.found.and..not.counted(i)) then
@@ -1176,7 +1177,8 @@ c                  print '(1x,a,5i5)','j,ke,kb,k,kn : ',j,ke,kb,k,kn!###
                             found=.false.
                             istart=lppp
                             counted=.false.
-                            do i=ncns+1,nstsi !{
+                            do i=1,nstsi !{
+                              if (nds_is_core(i)) cycle
                               if (found) cycle
                               found=i.eq.k
                               if (.not.found.and..not.counted(i)) then !{
@@ -1270,7 +1272,8 @@ c*** Limiter configuration. Add the CCW target face
                             found=.false.
                             istart=lppp
                             counted=.false.
-                            do i=ncns+1,nstsi
+                            do i=1,nstsi
+                              if (nds_is_core(i)) cycle
                               if (found) cycle
                               found=i.eq.kke
                               if (.not.found.and..not.counted(i)) then
@@ -1553,7 +1556,8 @@ c*** Calculate the segment areas and related quantities
       else !}{
         kn=lppp
         if (switch%use_eirene.ne.0) then !{
-          do j=ncns+1,nstsi !{
+          do j=1,nstsi !{
+            if (nds_is_core(j)) cycle
             kn=kn+eirdiag_nds_ind(j+1)-eirdiag_nds_ind(j)-1
           end do !}
         else !}{
@@ -1672,7 +1676,8 @@ c
         end do !}
 #endif
       else if (switch%use_eirene.ne.0) then
-        do j=ncns+1,nstsi !{
+        do j=1,nstsi !{
+          if (nds_is_core(j)) cycle
           if(eirdiag_nds_ind(j)+1.eq.eirdiag_nds_ind(j+1)) cycle
           do i=eirdiag_nds_ind(j)+1,eirdiag_nds_ind(j+1)-1 !{
             if (CCW(ntrgts+j)) then
@@ -1688,7 +1693,8 @@ c
 #ifdef DBG
         print *,'%% b2pwltrg: nwldrad / lwldrad',nwldrad
         k=0
-        do j=ncns+1,nstsi !{
+        do j=1,nstsi !{
+          if (nds_is_core(j)) cycle
           if(eirdiag_nds_ind(j)+1.eq.eirdiag_nds_ind(j+1)) cycle
           print '(20i5)',
      .     (lwldrad(k+i),i=1,eirdiag_nds_ind(j+1)-
