@@ -168,6 +168,7 @@ c
       integer lu, save_lu(10), ipos, save_ipos(10), lu_pos
       integer iCv, iCm, iCn, iCp, iFc, iFt, iFp, iFm, iVx, iVx1, iVx2
       integer is, iss, isp, is2
+      integer nxtl, nxtr
       character*512 textline, save_textline(10)
       character*8 cval
       character*1 cc
@@ -872,7 +873,9 @@ c
       enddo
       state%dv%ue = state%dv%ue + state_ext%ue*state_ext%ne
       state%dv%ue = state%dv%ue/state%dv%ne
-      call b2stel (mpg%nCv, mpg%nFc, state%ns, ismain,
+*   ..b2fplasma from version 03.002.001 has the sources of the run
+      if (b2fplasma_version.lt.'03.002.001')
+     & call b2stel (mpg%nCv, mpg%nFc, state%ns, ismain,
      & switch, geo, mpg, state%pl, state%dv, state%rt,
      & state%rtw, state%srw)
       call b2sihs_ (mpg%nCv, mpg%nFc, mpg%nVx, state%ns,
@@ -1191,6 +1194,7 @@ c
       nz=ns
 c
       if (mpg%isClassicalGrid.eq.1) then
+        call get_nxt(mpg%nx, nxtl, nxtr)
         do iCv=1,mpg%nCv
           XX(iCv,2) = real(cvIx(iCv),R8)
           XX(iCv,1) = real(cvIx(iCv),R8)-0.5_R8
@@ -1752,9 +1756,6 @@ c
 
       subroutine select_matrix
       integer i, j, is, ix, iy, ibc, iCv, iFc, iFt
-#ifdef WG_TODO
-      integer iso
-#endif
 
       cflag=.true.
       CVALUE: select case (cval)
@@ -2806,6 +2807,7 @@ c
           if (nomp.gt.0) then
             do ix=1,nomp
               iCv = omp(ix)
+              if (iCv.gt.mpg%nCi) cycle
               if (mpg%cvOnClosedSurface(iCv)) cycle
               sumomp = sumomp+mach(iCv,0)*geo%cvX(iCv)*wdomp(ix)*
      1          sqrt(geo%cvBb(iCv,0)**2+geo%cvBb(iCv,1)**2)
@@ -2814,6 +2816,7 @@ c
           if (nimp.gt.0) then
             do ix=1,nimp
               iCv = imp(ix)
+              if (iCv.gt.mpg%nCi) cycle
               if (mpg%cvOnClosedSurface(iCv)) cycle
               sumimp = sumimp+mach(iCv,0)*geo%cvX(iCv)*wdimp(ix)*
      1          sqrt(geo%cvBb(iCv,0)**2+geo%cvBb(iCv,1)**2)
@@ -4398,27 +4401,14 @@ c     assumes that bb is OK for 1d cases
           call intflux(mpg%nFc,mpg%nCv,mpg,geo,
      *      state%dv%fchdia,state%dv%ni(:,1),mach)
           call copy(mach(1,1),1.0_R8,nz,textbl)
-#ifdef WG_TODO
         case ('niso')
-          description='Isolated region'
+          description='Isolated regions'
           nz=1
           mach(:,0)=0.0_R8
-          do iso=1,nniso
-            do iy=nyiso1(iso),nyiso2(iso)
-              do ix=nxiso1(iso),nxiso2(iso)
-                if(mach(ix,iy,0) .gt. 0.0_R8) then
-                  write(*,'(a,2i4,a,i2,a,i2)')
-     1             'Overlapping isolated region in cell ',
-     2              ix,iy,' for isolated regions ',
-     3              nint(mach(ix,iy,0)),' and ',iso
-                else
-                  mach(ix,iy,0)=iso
-                endif
-              enddo
-            enddo
-           enddo
+          do iCv = 1, mpg%nCv
+            if (mpg%cvReg(iCv).eq.0) mach(iCv,0) = 1.0_R8
+          enddo
           call copy(mach,1.0_R8,nz,textbl)
-#endif
         case ('bc')
           description='Boundary conditions'
           nz=1
@@ -11448,10 +11438,8 @@ c
         case('nxtl')     ! nxtl
           if(.not.check_classical_grid(mpg)) return
           stack_name='integer'
-          if (mpg%nnreg(0).ge.7) then
-#ifdef WG_TODO
+          if (mpg%nXpt.ge.2) then
             call ipush(istack,iistack,nxtl)
-#endif
           else
             write(*,*) cval,
      .       'option available for DN cases only: Nothing done.'
@@ -11460,10 +11448,8 @@ c
         case('nxtr')     ! nxtr
           if(.not.check_classical_grid(mpg)) return
           stack_name='integer'
-          if (mpg%nnreg(0).ge.7) then
-#ifdef WG_TODO
+          if (mpg%nXpt.ge.2) then
             call ipush(istack,iistack,nxtr)
-#endif
           else
             write(*,*) cval,
      .       'option available for DN cases only: Nothing done.'
@@ -12212,75 +12198,3 @@ c calculate neoclassical diagnostics
 
       return
       end subroutine build_reverse_mapping
-
-
-      subroutine set_distances(mpg,geo,nlist,cvlist,isep,ds,wd)
-      use b2us_map
-      use b2us_geo
-      use b2mod_types
-      implicit none
-      type(mapping), intent(in) :: mpg
-      type(geometry), intent(in) :: geo
-      integer, intent(in) :: nlist, isep
-      integer, intent(in) :: cvlist(nlist)
-      real(kind=R8), intent(out) :: ds(nlist), wd(nlist)
-      integer i,j,iFc,iCv1,iCv2,ifound
-      real(kind=R8) :: ds_offset
-      intrinsic sqrt
-
-      ds(1)= 0.0_R8
-      wd(:)= 0.0_R8
-      do i=2,nlist
-        ds(i)=ds(i-1)+
-     &      sqrt((geo%cvX(cvlist(i))-geo%cvX(cvlist(i-1)))**2+
-     &           (geo%cvY(cvlist(i))-geo%cvY(cvlist(i-1)))**2)
-      enddo
-      if(isep.ne.0) then
-        ds_offset=(ds(isep)+ds(isep+1))/2.0_R8
-        do i=1,nlist
-          ds(i)=ds(i)-ds_offset
-        enddo
-      endif
-      if(.not.mpg%cvOnClosedSurface(cvlist(1)).and.
-     &        mpg%cvOnClosedSurface(cvlist(nlist))) then ! flip sign
-        ds(1:nlist)=-ds(1:nlist)
-      endif
-      do i=1,nlist
-        ifound=0
-        do j=1,mpg%cvFcP(cvlist(i),2)
-          iFc=mpg%cvFc(mpg%cvFcP(cvlist(i),1)+j-1)
-          iCv1=mpg%fcCv(iFc,1)
-          iCv2=mpg%fcCv(iFc,2)
-          if(iCv1.eq.cvlist(i)) then
-            if(i.gt.1) then
-              if(iCv2.eq.cvlist(i-1)) then
-                ifound=ifound+1
-                wd(i)=wd(i)+geo%fcHc(iFc,1)
-              endif
-            endif
-            if(i.lt.nlist) then
-              if(iCv2.eq.cvlist(i+1)) then
-                ifound=ifound+1
-                wd(i)=wd(i)+geo%fcHc(iFc,1)
-              endif
-            endif
-          else if(iCv2.eq.cvlist(i)) then
-            if(i.gt.1) then
-              if(iCv1.eq.cvlist(i-1)) then
-                ifound=ifound+1
-                wd(i)=wd(i)+geo%fcHc(iFc,2)
-              endif
-            endif
-            if(i.lt.nlist) then
-              if(iCv1.eq.cvlist(i+1)) then
-                ifound=ifound+1
-                wd(i)=wd(i)+geo%fcHc(iFc,2)
-              endif
-            endif
-          endif
-        enddo
-        if (ifound.eq.1) wd(i)=2.0_R8*wd(i)
-      enddo
-
-      return
-      end subroutine set_distances

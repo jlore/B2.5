@@ -1,5 +1,5 @@
       module b2mod_growth_guard
-      
+
 c Growth guard: keeps any single cell from changing too much in one
 c nonlinear iteration, to stop ionization runaway and density/energy pile-ups
 c There are six types of guard: density, velocity, e/i/n heat, total heat
@@ -35,10 +35,10 @@ c There are six types of guard: density, velocity, e/i/n heat, total heat
       integer, intent(in) :: channel, cell
       real(kind=R8) :: diag, excess, threshold
 c Extra matrix diagonal D that damps the correction to this cell, and is applied
-c only if the residual would change the cell more than a fraction 'frac' per step:
+c only if the residual would change the cell more than a fraction "frac" per step:
 c    D       = max(0, |R| - frac*content/dt)/(frac*scale).
 c    content = particles / thermal energy / momentum in the cell
-c    scale   = the unknown's size (1 for dp/p, T for heat)
+c    scale   = the size of the unknown (1 for dp/p, T for heat)
 c D goes on the matrix only, (A+D)delta=R, so the term is D*delta, not a
 c source: a converged steady-state solution, with (R=0) D=0, is untouched.
       diag = 0.0_R8
@@ -60,7 +60,7 @@ c source: a converged steady-state solution, with (R=0) D=0, is untouched.
       real(kind=R8), intent(in) :: delta, scale, frac
       real(kind=R8) :: alpha, bound
 c Factor alpha<=1 that shrinks an over-large correction
-c 'delta' down to at most frac*scale.
+c "delta" down to at most frac*scale.
       call xertst(ieee_is_finite(delta).and.ieee_is_finite(scale),
      &  'growth guard: nonfinite correction or scale')
       call xertst(scale.gt.0.0_R8,
@@ -91,7 +91,7 @@ c a huge delta by a tiny alpha - numerically safer, still nonzero.
       integer, intent(in) :: channel, cell
       real(kind=R8), intent(in) :: activity
       logical, intent(in) :: matrix
-c Accumulate one channel's count and its peak activity + cell.
+c Accumulate the count for one channel and its peak activity + cell.
       if (activity.le.0.0_R8) return
 !$omp critical(b2_growth_guard_diagnostics)
       if (matrix) then
@@ -116,7 +116,7 @@ c Accumulate one channel's count and its peak activity + cell.
       character(len=2), parameter :: names(6) =
      &  (/'na','ua','Te','Ti','Tn','Tt'/)
 c One B2GUARD line per channel: activation count, peak activity, peak
-c cell. 'count' totals activations (species x inner solves), not unique
+c cell. "count" totals activations (species x inner solves), not unique
 c cells; diag peak = excess/|R|, update peak = clipped fraction 1-alpha.
       do k=1,6
         write(*,'(a,i9,1x,a,2(1x,i9,1x,es12.4,1x,i9))')

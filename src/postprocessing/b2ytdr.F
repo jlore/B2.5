@@ -180,14 +180,14 @@ c 2002-09-11: logic revised
       integer nbc1, ndat, nds(ns-1)
       integer nCv, nFc, nVx
       integer boundary_namelist, neutrals_namelist, use_eirene
-      integer numerics_namelist, style_b2mndt
+      integer numerics_namelist, style_b2mndt, tot_eqs_override
       integer sources_inputfile, b2stbc_feedback
       integer transport_namelist, transport_inputfile
       integer atomic_physics_rescale_flag, reset_iter
       integer ismain, ismain0, isfb, is_previous, iFb, ifb1, nfb1
       integer nsmin, nsmax, ns1min, ns1max
       integer sput_phys_col, sput_phys_model, refl_model
-      integer iy_nocoreExB, bc_type16_ref, bc_type20_ref
+      integer iy_nocoreExB, bc_type16_ref, bc_type20_ref, bc_type21_ref
       integer nrings, nrings1
       integer iyref, iyref1
       integer ix1, ix2, iy1, iy2
@@ -606,7 +606,8 @@ c 2002-09-11: logic revised
       data non_commensurate/0/
       data istyle_cur_contr_on_S_and_N/2/
       data boundary_namelist/0/, neutrals_namelist/0/
-      data use_eirene/0/, style_b2mndt/1/, pulse/0/, shot/0/
+      data use_eirene/0/, style_b2mndt/1/, tot_eqs_override/0/
+      data pulse/0/, shot/0/
       data numerics_namelist/0/, sources_inputfile/0/
       data transport_namelist/0/, transport_inputfile/0/
       data atomic_physics_rescale_flag/0/, reset_iter/2/
@@ -614,7 +615,7 @@ c 2002-09-11: logic revised
       data ismain/1/, ismain0/0/, b2stbc_feedback/0/
       data sput_phys_col/3/, sput_phys_model/1/, refl_model/1/
       data iy_nocoreExB/0/, nrings/0/
-      data bc_type16_ref/1/, bc_type20_ref/1/
+      data bc_type16_ref/0/, bc_type20_ref/0/, bc_type21_ref/0/
       data mw_jxa/-1/, mw_jsep/-1/
       data ix1/-1/, ix2/-1/, iy1/-1/, iy2/-1/
       data elm_ix1/-1/, elm_ix2/-1/, mw_ix1/-1/, mw_ix2/-1/
@@ -1441,6 +1442,7 @@ c 2002-09-11: logic revised
       call ipgeti ('nrings_for_no_speedup_averaging', nrings)
       call ipgeti ('b2stbc_type16_ref', bc_type16_ref)
       call ipgeti ('b2stbc_type20_ref', bc_type20_ref)
+      call ipgeti ('b2stbc_type21_ref', bc_type21_ref)
       call ipgeti ('b2stbc_isfeedback', isfeedback)
       iyped = icsepomp/2
       call ipgeti ('b2stbc_iyped', iyped)
@@ -1478,6 +1480,7 @@ c 2002-09-11: logic revised
       call ipgetr ('b2tfhe_neutral', fch_ion_neutral)
       if (.not.hydrogen) fch_ion_neutral = 0.0_R8
       call ipgeti ('b2mndt_style', style_b2mndt)
+      call ipgeti ('b2mndt_tot_eqs_override', tot_eqs_override)
       allocate(zh_tf_toff(max(1,(nspecies*(nspecies+1))/2-nspecies)))
       cvalip = repeat('0',max(1,(nspecies*(nspecies+1))/2-nspecies))
       call ipgetc ('b2tral_zh_tf_toff', cvalip)
@@ -1510,7 +1513,7 @@ c 2002-09-11: logic revised
      > call alloc_b2mod_sputter(nx,ny,ns)
       if (transport_namelist.ge.1) call alloc_transport_namelist(ns)
       call alloc_b2mod_numerics(nCv, ns, nnreg, switch)
-      if(style_b2mndt.eq.2) then
+      if(style_b2mndt.eq.2.and.tot_eqs_override.eq.0) then
         solvemt=.false.
         solveet=.false.
       endif
@@ -1716,10 +1719,17 @@ c 2002-09-11: logic revised
       else
         nrings1 = 0
       endif
+      if (b2fstate_version.lt.'03.002.000') then
+        if (bc_type16_ref.gt.0) bc_type16_ref = bc_type16_ref - 1
+        if (bc_type20_ref.gt.0) bc_type20_ref = bc_type20_ref - 1
+        if (bc_type21_ref.gt.0) bc_type21_ref = bc_type21_ref - 1
+      end if
       bc_type16_ref = 2 + conformal_convert
      .  (non_commensurate,2,jxa,bc_type16_ref-2,nx,ny,nx1,ny1,2)
       bc_type20_ref = 2 + conformal_convert
      .  (non_commensurate,2,jxa,bc_type20_ref-2,nx,ny,nx1,ny1,2)
+      bc_type21_ref = 2 + conformal_convert
+     .  (non_commensurate,2,jxa,bc_type21_ref-2,nx,ny,nx1,ny1,2)
       if (iyref.ge.0) then
         iyref1 = conformal_convert
      .   (non_commensurate,2,jxa,iyref,nx,ny,nx1,ny1,4)
@@ -1833,6 +1843,8 @@ c 2002-09-11: logic revised
           iswitch = bc_type16_ref
         case('b2stbc_type20_ref')
           iswitch = bc_type20_ref
+        case('b2stbc_type21_ref')
+          iswitch = bc_type21_ref
         case('set_transport_iyref')
           iswitch = iyref1
         case('b2tqna_iy1')
@@ -3639,8 +3651,9 @@ cxpb This will need to be checked !!!
       todo = todo.or.b2stbr_sna_corr.ne.0.0_R8 .or.
      &               b2stbr_taumax.ne.0.05_R8
       do while((numerics_namelist.ge.1.or.todo).and..not.found)
-        call read_b2mod_numerics_namelist(nCv,ns,nsmin,nsmax,
-     >   nnreg,mpg%cvOnClosedSurface,style_b2mndt,new_namelist)
+        call read_b2mod_numerics_namelist(nCv,ns,nsmin,nsmax,nnreg,
+     &   mpg%cvOnClosedSurface,style_b2mndt,tot_eqs_override,
+     &   new_namelist)
         if (same_bundling.and.b2stbr_sna_corr.eq.0.0_R8
      &                   .and.b2stbr_taumax.eq.0.05_R8) then
           if (first_pass) then

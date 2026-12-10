@@ -58,7 +58,7 @@
       integer nCv, ns, itim
       integer i, is, iCv
       logical b2news_solving(4)
-      character*36 filename
+      character*256 filename
       logical lexist
       character*4 chitim
 
@@ -71,7 +71,7 @@
        enddo
        call read_b2mod_numerics_namelist(nCv,ns,
      &      switch%nsmin,switch%nsmax,mpg%nnreg,mpg%cvOnClosedSurface,
-     &      switch%b2mndt_style, .false.)
+     &      switch%b2mndt_style, switch%tot_eqs_override, .false.)
 
 !      Read MMS inputs
 

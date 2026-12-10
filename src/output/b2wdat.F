@@ -43,7 +43,7 @@
 
 *   ..common blocks
 *   ..local variables
-      integer nCv, nFc, nVx, iCv, iCv1, iCv2, iFc, ibc, iReg
+      integer nCv, nFc, nVx, iCv, iCv1, iFc, ibc, iReg
       integer ncall, iout, is, ic, ib
       integer use_astra
       integer boundary_namelist
@@ -66,22 +66,7 @@
 !                to the face center of i-th face
 
       real (kind=R8) ::                                            !srv
-     *  Total_current(mpg%nFs), B0out, Total_flux(mpg%nFs),        !srv 31.08.00 19.02.02
-     *  Total_abscurrent(mpg%nFs), Total_absflux(mpg%nFs),
-     *  Total_energy_flux_i(mpg%nFs), Total_energy_flux_e(mpg%nFs) !srv 23.11.00
-      real (kind=R8) ::                                            !srv
      *  wrk2(mpg%nCv)                                              !srv 23.11.00
-      real (kind=R8) ::                                            !srv
-     *  Total_energy_flux(mpg%nFs), power,                         !srv 23.11.00
-     *  Total_energy_flux_mdf(mpg%nFs),
-     *  Total_energy_flux_i_mdf(mpg%nFs),
-     *  Total_energy_flux_e_mdf(mpg%nFs),
-     *  sfuadia(mpg%nFs,0:ns-1), sfvadia(mpg%nFs,0:ns-1),
-     *  sfvaecrb(mpg%nFs,0:ns-1), sfna(mpg%nFs,0:ns-1),
-     &  sfna_mdf(mpg%nFs,0:ns-1), sfn(mpg%nFs), sfn_mdf(mpg%nFs)
-      real (kind=R8) ::                                            !srv
-     &  pz(mpg%nCv), rz(mpg%nCv),
-     &  pr(mpg%nCv), ro(mpg%nCv), cst(mpg%nCv)                     !srv 30.01.15
       character chis*3, chib*2                                     !srv 27.04.01
       character*32 hlp_frm                                         !srv 03.04.13
       character(7), save :: folder                                 !srv 26.09.17
@@ -140,54 +125,54 @@
 
 *   ..initialisation
 #ifdef DBG
-      if (mpg%isClassicalGrid.eq.1) then
+      if (mpg%isClassicalGrid.eq.1.and.mpg%nnreg(0).gt.1) then
 
 *      ..find the number of the last closed surface in CORE
-         ilast_closed_surface = -2
-         n_closed_surface = 0
-         do iy = 1, nomp
+        ilast_closed_surface = -2
+        n_closed_surface = 0
+        do iy = 1, nomp
           if(omp(iy).le.mpg%nCi) then
-           if(mpg%cvOnClosedSurface(omp(iy))) then
-            n_closed_surface = n_closed_surface + 1
-            ilast_closed_surface = iy
-           endif
+            if(mpg%cvOnClosedSurface(omp(iy))) then
+              n_closed_surface = n_closed_surface + 1
+              ilast_closed_surface = iy
+            endif
           endif
-         enddo
-         if (ilast_closed_surface.eq.-2)
-     &    call xerrab('Problem identifying last closed surface')
+        enddo
+        if (ilast_closed_surface.eq.-2)
+     &   call xerrab('Problem identifying last closed surface')
 *      ..find the number of the first open surface in SOL
-         ifirst_open_surface = ilast_closed_surface
-         found = .false.
-         do iy = ilast_closed_surface + 1, nomp
+        ifirst_open_surface = ilast_closed_surface
+        found = .false.
+        do iy = ilast_closed_surface + 1, nomp
           if(omp(iy).le.mpg%nCi .and. .not.found) then
-           if(.not.mpg%cvOnClosedSurface(omp(iy))) then
-            ifirst_open_surface = iy
-            found = .true.
-           endif
+            if(.not.mpg%cvOnClosedSurface(omp(iy))) then
+              ifirst_open_surface = iy
+              found = .true.
+            endif
           endif
-         enddo
-         if (ifirst_open_surface.eq.ilast_closed_surface)
-     &    call xerrab('Problem identifying first open surface')
+        enddo
+        if (ifirst_open_surface.eq.ilast_closed_surface)
+     &   call xerrab('Problem identifying first open surface')
 
 *      ..find the poloidal number of midplane cell as a number of cell with min abs(Bz)
 *        and inner midplane as cell with max abs(Bz)
-         iy=ilast_closed_surface
-         first=.true.
-         do ix = -1, nx
+        iy=ilast_closed_surface
+        first=.true.
+        do ix = -1, nx
           if(mpg%imapCv(ix,iy) /= 0) then
-           if(mpg%cvOnClosedSurface(mpg%imapCv(ix,iy))) then
-            if(first) then
-               nmdpl = ix
-               nmdpl_i = ix
-               first = .false.
+            if(mpg%cvOnClosedSurface(mpg%imapCv(ix,iy))) then
+              if(first) then
+                nmdpl = ix
+                nmdpl_i = ix
+                first = .false.
+              endif
+              if(geo%cvBb(mpg%imapCv(ix,iy),2) .lt.
+     &           geo%cvBb(mpg%imapCv(nmdpl,iy),2)) nmdpl = ix
+              if(geo%cvBb(mpg%imapCv(ix,iy),2) .gt.
+     &           geo%cvBb(mpg%imapCv(nmdpl_i,iy),2)) nmdpl_i = ix
             endif
-            if(geo%cvBb(mpg%imapCv(ix,iy),2) .lt.
-     &         geo%cvBb(mpg%imapCv(nmdpl,iy),2)) nmdpl = ix
-            if(geo%cvBb(mpg%imapCv(ix,iy),2) .gt.
-     &         geo%cvBb(mpg%imapCv(nmdpl_i,iy),2)) nmdpl_i = ix
-           endif
           endif
-         enddo
+        enddo
       endif
 #endif
 
@@ -248,7 +233,6 @@
             write (chis,'(i3.3)') is
             do ibc = 1, mpg%bcCvP(ib,2)                                  ! loop over number of cells in the boundary
               iCv1 = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,1)                   ! number of the guard cell
-              iCv2 = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,2)                   ! number of the corresponding domain cell
               iFc  = mpg%cvFc(mpg%cvFcP(iCv1,1))                         ! number of the guard cell face
               wrk2(iCv1)=state%pl%na(iCv1,is)
             enddo

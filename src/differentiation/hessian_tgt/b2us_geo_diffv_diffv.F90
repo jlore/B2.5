@@ -2532,7 +2532,7 @@ CONTAINS
     TYPE(GEOMETRY), INTENT(INOUT) :: gm
     INTEGER :: i, j, k, l, ncv, nfc, nvx, nfx, icv, ifc, ivx, incv, ixpt&
 &   , ifc1, ifc2, ivx1, ivx2, ift, icvfpsiref, icvfpsimax, iftfpsimax, &
-&   ncvfpsiwarn, inv_dist(mpg%nvx)
+&   ncvfpsiwarn, icvfpsirefmax, inv_dist(mpg%nvx)
     INTEGER :: count_up, count_down, count_eq
     INTEGER, ALLOCATABLE :: old_face_list(:), verts(:)
     INTEGER, SAVE :: temp_ignore_geo=0
@@ -2540,7 +2540,7 @@ CONTAINS
 &   , dpsi(mpg%ncv), dpsi_max_down, dpsi_max_up, cvfpsi_denom, &
 &   cvfpsi_error, cvfpsi_max_error
     REAL(kind=r8), PARAMETER :: cvfpsi_tol=1.e-3_R8
-    LOGICAL :: active, match_found
+    LOGICAL :: active, match_found, ref_set
     INTRINSIC MAXVAL, ABS, SQRT, MAX, HUGE
     EXTERNAL B2XBZB_NODIFF_NODIFF, INTFACE, INTVERTEX_NODIFF_NODIFF, &
 &       IPGETI, XERRAB, XERTST
@@ -2573,18 +2573,19 @@ CONTAINS
 !
 !   ..identify cells on closed surfaces
     IF (mpg%nnreg(0) .EQ. 1) THEN
-      mpg%cvonclosedsurface = mpg%periodic_bc .EQ. 1
+      mpg%cvonclosedsurface(1:mpg%nCi) = mpg%periodic_bc .EQ. 1
     ELSE IF (((mpg%nnreg(0) .EQ. 2 .OR. mpg%nnreg(0) .EQ. 4) .OR. mpg%&
 &       nnreg(0) .EQ. 5) .OR. mpg%nnreg(0) .EQ. 8) THEN
-      mpg%cvonclosedsurface = MOD(mpg%cvreg, 4) .EQ. 1
+      mpg%cvonclosedsurface(1:mpg%nCi) = MOD(mpg%cvreg(1:mpg%nCi), 4) .EQ. 1
     ELSE IF (mpg%nnreg(0) .EQ. 7) THEN
-      mpg%cvonclosedsurface = mpg%cvreg .EQ. 1
+      mpg%cvonclosedsurface(1:mpg%nCi) = mpg%cvreg(1:mpg%nCi) .EQ. 1
     ELSE
-      mpg%cvonclosedsurface = mpg%cvreg .EQ. 1
+      mpg%cvonclosedsurface(1:mpg%nCi) = mpg%cvreg(1:mpg%nCi) .EQ. 1
       WRITE(*, *) 'Warning: unknown number of regions'
 !call xerrab ('Unknown number of regions!')
       WRITE(*, *) 'Assuming core is region 1'
     END IF
+    mpg%cvOnClosedSurface(mpg%nCi+1:nCv) = .false.
 !
 !   ..set weights for interpolation to faces
     IF (switch%fcvol_style .EQ. 0) THEN
@@ -2629,27 +2630,32 @@ CONTAINS
     END DO
 !
 !   ..precompute psi for flux tube
-! ORNL_ONLY: replace exact equality diagnostics with one tolerance-based
-! summary so valid unstructured-grid variation does not flood output.
-! A cell spans the psi interval cvFpsi +/- dpsi/2.  The normalized error
-! is the fractional gap between the cell and reference-cell intervals:
-! max(0, 2*abs(cvFpsi-cell-cvFpsi-ref)/(dpsi-cell+dpsi-ref)-1).
-! It is zero for overlapping intervals; cvfpsi_tol is the allowed gap.
+! Open-boundary cells are excluded from the reference and consistency
+! check. A cell spans cvFpsi +/- dpsi/2. The normalized interval gap
+! is zero for overlapping intervals; cvfpsi_tol is the allowed gap.
     ncvfpsiwarn = 0
-    cvfpsi_max_error = 0._R8
+    cvfpsi_max_error = 0.0_R8
     DO ift=1,mpg%nft
       icvfpsiref = mpg%ftcv(mpg%ftcvp(ift, 1))
       gm%ftfpsi(ift) = gm%cvfpsi(icvfpsiref)
+      ref_set = .false.
       DO i=1,mpg%ftcvp(ift, 2)
         icv = mpg%ftcv(mpg%ftcvp(ift, 1)+i-1)
+        IF (mpg%cvalongboundary(icv) .AND. &
+&           .NOT.mpg%cvonclosedsurface(icv)) CYCLE
+        IF (.NOT.ref_set) THEN
+          icvfpsiref = icv
+          gm%ftfpsi(ift) = gm%cvfpsi(icvfpsiref)
+          ref_set = .true.
+        END IF
         cvfpsi_denom = dpsi(icv) + dpsi(icvfpsiref)
-        IF (cvfpsi_denom .GT. 0._R8) THEN
-          cvfpsi_error = MAX(0._R8, 2._R8*ABS(gm%cvfpsi(icv)-gm%ftfpsi&
-&           (ift))/cvfpsi_denom-1._R8)
+        IF (cvfpsi_denom .GT. 0.0_R8) THEN
+          cvfpsi_error = MAX(0.0_R8, 2.0_R8*ABS(gm%cvfpsi(icv)- &
+&           gm%ftfpsi(ift))/cvfpsi_denom-1.0_R8)
         ELSE IF (gm%cvfpsi(icv) .EQ. gm%ftfpsi(ift)) THEN
-          cvfpsi_error = 0._R8
+          cvfpsi_error = 0.0_R8
         ELSE
-          cvfpsi_error = HUGE(1._R8)
+          cvfpsi_error = HUGE(1.0_R8)
         END IF
         IF (cvfpsi_error .GT. cvfpsi_tol) THEN
           ncvfpsiwarn = ncvfpsiwarn + 1
@@ -2657,12 +2663,13 @@ CONTAINS
             cvfpsi_max_error = cvfpsi_error
             icvfpsimax = icv
             iftfpsimax = ift
+            icvfpsirefmax = icvfpsiref
           END IF
         END IF
       END DO
     END DO
     IF (ncvfpsiwarn .GT. 0) THEN
-      icvfpsiref = mpg%ftcv(mpg%ftcvp(iftfpsimax, 1))
+      icvfpsiref = icvfpsirefmax
       WRITE(*, '(/,a)') &
 &       '*** WARNING: inconsistent flux-tube psi intervals ***'
       WRITE(*, '(a,i8)') '  cells exceeding tolerance: ', ncvfpsiwarn
@@ -3823,7 +3830,7 @@ CONTAINS
       DO j=mpg%vxfcp(vx_current, 1),mpg%vxfcp(vx_current, 1)+mpg%vxfcp(&
 &         vx_current, 2)-1
         fc_next = mpg%vxfc(j)
-! we ingore the current face
+! we ignore the current face
 ! check if face belongs to same flux tube
         IF (fc_next .NE. fc_current) THEN
 ! stop the for loop if we found the next face
