@@ -432,7 +432,7 @@ c*** we must remove targets and transparent surfaces from that list
          end do !}
          if (.not.is_target) then !{
            ks = is+nnlimi
-           if (iliin(is).gt.0) then !{
+           if (iliin(ks).gt.0) then !{
              pwwln_tmp=pwwln_tmp+wldnek(ks,0)+wldnep(ks,0)
              pwtnu_tmp(k)=pwtnu_tmp(k)+wldnek(ks,0)
              pwtds_tmp(k)=pwtds_tmp(k)+wldnep(ks,0)

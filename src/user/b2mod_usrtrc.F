@@ -1040,7 +1040,7 @@ c*** we must remove targets and transparent surfaces from that list
               end do !}
               if (.not.is_target) then !{
                 ks = js+nnlimi
-                if (iliin(js).gt.0) then !{
+                if (iliin(ks).gt.0) then !{
                   hlpnw=hlpnw+wldna(ks,ls,0)-wldra(ks,ls,0)
                   do j=1,nnmoli !{
                     if(mlcmp(ls,j).gt.0) hlpnw=hlpnw+
