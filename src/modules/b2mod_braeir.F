@@ -10,6 +10,7 @@ c
      &  rrb(:), volb(:), bfeldb(:),
      &  bbxb(:), bbyb(:), bbzb(:),
      &  fnib(:,:), feib(:), feeb(:),
+     &  fcori_b(:),
      &  vxb(:,:), vyb(:,:), vzb(:,:),
      &  uudiab(:,:), vvdiab(:,:),
      &  delta_sheathb(:)
@@ -61,6 +62,7 @@ c
       allocate(fnib(nFc,nsd))
       allocate(feib(nFc))
       allocate(feeb(nFc))
+      allocate(fcori_b(nFc))
       allocate(vxb(nFc,nsd))
       allocate(vyb(nFc,nsd))
       allocate(vzb(nFc,nsd))
@@ -99,6 +101,7 @@ c
       fnib=0.0_R8
       feib=0.0_R8
       feeb=0.0_R8
+      fcori_b=0.0_R8
       vxb=0.0_R8
       vyb=0.0_R8
       vzb=0.0_R8
@@ -190,6 +193,7 @@ c
       deallocate(fnib)
       deallocate(feib)
       deallocate(feeb)
+      deallocate(fcori_b)
       deallocate(uudiab)
       deallocate(vvdiab)
       deallocate(volb)

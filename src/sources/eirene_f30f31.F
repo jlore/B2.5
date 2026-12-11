@@ -178,6 +178,20 @@ c Initialization
 * faces
 !      call intface(nCv,nFc,mpg%fcCv,gm%fcVol,dv%kinrgy,kintmp)
       call intface1(nCv,nFc,ns-1,mpg%fcCv,gm%fcHc,dv%kinrgy,kintmp)
+! Transfer the B2 outward boundary-face orientation for EIRENE balances.
+      fcori_b = 0.0_R8
+      if (allocated(mpg%bcFc).and.allocated(mpg%bcFcOr)) then
+        do i = 1, min(size(mpg%bcFc),size(mpg%bcFcOr))
+          iFc = mpg%bcFc(i)
+          if (iFc.gt.0.and.iFc.le.nFc) fcori_b(iFc)=mpg%bcFcOr(i)
+        enddo
+      endif
+      if (allocated(mpg%divFc).and.allocated(mpg%divFcOr)) then
+        do i = 1, min(size(mpg%divFc),size(mpg%divFcOr))
+          iFc = mpg%divFc(i)
+          if (iFc.gt.0.and.iFc.le.nFc) fcori_b(iFc)=mpg%divFcOr(i)
+        enddo
+      endif
       do ifc = 1, nFc
         feib(ifc) = dv%fhi(ifc,0) + dv%fhi(ifc,1)
         feeb(ifc) = dv%fhe(ifc,0) + dv%fhe(ifc,1)
