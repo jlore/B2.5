@@ -1114,7 +1114,9 @@
        end do
       end if
 
-      ! Compute signmf
+      endif
+
+      ! Determine the poloidal orientation for every topology.
       r0=0.0_R8
       z0=0.0_R8
       t0=0.0_R8
@@ -1158,7 +1160,6 @@
       else
         gm%signmf=sign(1.0_R8,gm%cvEb(1,0))
       end if
-      endif
 
 !! Explicit topology supplies target data, so still derive strike faces
 !! when temp_ignore_geo bypasses heuristic geometry handling.
