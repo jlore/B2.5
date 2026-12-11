@@ -2978,7 +2978,7 @@
 				<default>0</default>
 				<type>integer</type>
 				<description>
-					ORNL-only verbosity control for optional B2.5 text diagnostics, from 0 (minimum production output) to 10 (maximum diagnostic output). Detailed solver, iteration and transport messages require level 8. Regional tally text and default namelist echoes require level 10. Warnings, errors, timestep timing, solver timing requested by b2ux*p_cpu, and convergence monitoring are independent of this switch. Tally calculations and NetCDF output are unchanged. Below level 10, WRITE_NML_BND, WRITE_NML_NEUT, WRITE_NML_NUM and WRITE_NML_TRANSP default to .false.; explicit values in the corresponding namelist files override these defaults. EIRENE output controls remain independent.
+					ORNL-only verbosity control for optional B2.5 text diagnostics, from 0 (minimum production output) to 10 (maximum diagnostic output). Detailed solver, iteration and transport messages require level 8. Default namelist echoes require level 10. Regional tally text is written at every level because the post-processing scripts read it from run.log. Warnings, errors, timestep timing, solver timing requested by b2ux*p_cpu, and convergence monitoring are independent of this switch. Tally calculations and NetCDF output are unchanged. Below level 10, WRITE_NML_BND, WRITE_NML_NEUT, WRITE_NML_NUM and WRITE_NML_TRANSP default to .false.; explicit values in the corresponding namelist files override these defaults. EIRENE output controls remain independent.
 				</description>
 			</switch>
 			<switch>
