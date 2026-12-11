@@ -335,8 +335,9 @@ c     internal cell -> full diamagnetic drift
             endif
             pux(ic) = ebx
             puy(ic) = eby
-            pvx(ic) =-eby*gm%signmf
-            pvy(ic) = ebx*gm%signmf
+            ! Radial velocity uses the fcQalf(:,1) normal projection.
+            pvx(ic) = eby*gm%signmf
+            pvy(ic) =-ebx*gm%signmf
 
             ! limit the total velocity, and then scale
             ! all individual components
@@ -492,8 +493,9 @@ c we derive the guard cell value from its neighbouring interior cell
             endif
             puxs = ebx
             puys = eby
-            pvxs =-eby*gm%signmf
-            pvys = ebx*gm%signmf
+            ! Use the same radial basis at cell centers and faces.
+            pvxs = eby*gm%signmf
+            pvys =-ebx*gm%signmf
 
             uu = uub(ic,ifl)
             vv = vvb(ic,ifl)
