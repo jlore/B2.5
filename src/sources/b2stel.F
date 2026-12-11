@@ -87,10 +87,13 @@
       character chns*3
 !     character chk*1                                                    !srv 30.06.08
       real (kind=R8) ::
-     *  rg0, rg1, rxm0, rxm1, rxm2, rxm3, rxm4, phm0
-      save ncall, styl0, rg0, rg1, rxm0, rxm1, rxm2, rxm3, rxm4, phm0
+     *  rg0, rg1, rxm0, rxm1, rxm2, rxm3, rxm4, phm0,
+     *  neutral_sources_rescale
+      integer, save :: use_eirene = 0
+      save ncall, styl0, rg0, rg1, rxm0, rxm1, rxm2, rxm3, rxm4, phm0,
+     &  neutral_sources_rescale
       real (kind=R8) ::
-     *  rf0, t0, t1, t2
+     *  rf0, t0, t1, t2, rescal_is
       real (kind=R8) :: wrk0(-1:nx,-1:ny)
       real (kind=R8) :: she0_ion(-1:nx,-1:ny,0:3),
      &                  she0_rec(-1:nx,-1:ny,0:3)
@@ -104,7 +107,8 @@
       data ncall/0/, styl0/0/, rg0/1.0_R8/,
      &  rg1/1.0_R8/, rxm0/0.0_R8/,
      &  rxm1/0.0_R8/, rxm2/0.0_R8/,
-     &  rxm3/0.0_R8/, rxm4/0.0_R8/, phm0/1.0_R8/
+     &  rxm3/0.0_R8/, rxm4/0.0_R8/, phm0/1.0_R8/,
+     &  neutral_sources_rescale/1.0_R8/
 
 *-----------------------------------------------------------------------
 *.computation
@@ -129,6 +133,15 @@
      &   0.0_R8.le.rxm3.and.0.0_R8.le.rxm4,
      &   'faulty internal parameter rxm0/1/2/3/4')
        call xertst (0.0_R8.le.phm0, 'faulty parameter phm0')
+*   ..factor applied to the B2 atomic-physics sources from fluid
+*   ..neutral species in runs coupled to Eirene (same input and same
+*   ..convention as the rtlra rescaling in b2mndr); it is 1 otherwise
+       call ipgeti ('b2mndr_eirene', use_eirene)
+       call ipgetr ('b2mndr_rescale_neutrals_sources',
+     &   neutral_sources_rescale)
+       call xertst (0.0_R8.le.neutral_sources_rescale,
+     &   'faulty input neutral_sources_rescale')
+       if (use_eirene.eq.0) neutral_sources_rescale = 1.0_R8
        call ipgeti ('b2stel_styl0', styl0)
        call xertst (0.le.styl0.and.styl0.lt.4,
      &   'faulty internal parameter styl0')
@@ -239,7 +252,8 @@
       call timer%start("parallel")
 #endif
 !$OMP PARALLEL DO default(none), private(ix, iy, is, rf0, t0, t1, t2)
-!$OMP& shared(ns, nx, ny, nspecies)
+!$OMP& private(rescal_is)
+!$OMP& shared(ns, nx, ny, nspecies, neutral_sources_rescale)
 !$OMP& shared(rightix, leftix, topiy, bottomiy, zn)
 !$OMP& shared(region, rlsa, rsa, vol, ne, na, ni, te, ti, am, ua)
 !$OMP& shared(phm0, rxm0, rxm1, rxm2, rxm3, rxm4, rg0, rg1)
@@ -256,6 +270,18 @@
       do iy = -1, ny
        do is = 0, ns-2
         if (lnext(is,is+1)) then
+*     ..In runs coupled to Eirene the neutrals are followed by Eirene,
+*     ..which returns the ionisation source of species is+1 through
+*     ..b2stbr. Ionisation of the fluid neutral species kept in B2
+*     ..would add a second source, so its contribution is multiplied
+*     ..by b2mndr_rescale_neutrals_sources. The rate rsa itself is not
+*     ..changed because b2stbr uses it for the prompt-redeposition
+*     ..fraction of the sputtered neutrals.
+          if (is_neutral(is)) then
+           rescal_is = neutral_sources_rescale
+          else
+           rescal_is = 1.0_R8
+          endif
 *     ..particle source and heat source
           do ix = -1, nx
            if(rightix(ix,iy).ne.nx+1 .and. leftix(ix,iy).ne.-2 .and.
@@ -264,7 +290,8 @@
 *       ..compute damping coefficient
             rf0 = rxm0*max(0.0_R8,rlsa(ix,iy,1,is))
 *       ..compute rate for is->is+1
-            t0 = phm0*rsa(ix,iy,is)*vol(ix,iy)*ne(ix,iy)                 !srv 05.06.18
+            t0 = phm0*rsa(ix,iy,is)*vol(ix,iy)*ne(ix,iy)*
+     &           rescal_is                                              !srv 05.06.18
 *       ..compute particle source
             sna0_ion(ix,iy,0,is+1) = sna0_ion(ix,iy,0,is+1)+             !srv 11.09.09 {
      &       (1.0_R8+rf0)*t0*na(ix,iy,is)
@@ -274,11 +301,15 @@
      &       rf0*t0*na(ix,iy,is)
             sna0_ion(ix,iy,1,is) = sna0_ion(ix,iy,1,is)-(1.0_R8+rf0)*t0  !srv 11.09.09 }
             rsana(ix,iy,is) = t0*na(ix,iy,is)
-*       ..compute electron energy sink
-            t2 = t0*rpi(ix,iy,is)*ev
-            she0_ion(ix,iy,0) = she0_ion(ix,iy,0)+(1.0_R8+rf0)*t2
+*       ..compute electron energy sink from ionisation. This is a
+*       ..diagnostic only (b2stel_she_ion_bal in balance.nc); the sink
+*       ..applied to the plasma is part of the rqa cooling rate below.
+*       ..The ionisation rate is t0*na, and the two terms follow the
+*       ..she0 convention so that their sum is -t0*na*rpi*ev
+            t2 = t0*na(ix,iy,is)*rpi(ix,iy,is)*ev
+            she0_ion(ix,iy,0) = she0_ion(ix,iy,0)+rf0*t2
             she0_ion(ix,iy,3) = she0_ion(ix,iy,3)-
-     &                          rf0*t2/(ne(ix,iy)*te(ix,iy))
+     &                          (1.0_R8+rf0)*t2/(ne(ix,iy)*te(ix,iy))
 *       ..compute atom heat source
             t1 = t0*na(ix,iy,is)*(1.0_R8-BoRiS)*
      &       ((am(is)+am(is+1))/2.0_R8)*(mp/2.0_R8)*
@@ -298,7 +329,7 @@
               rf0 = rg0+rxm1*max(0.0_R8,rlsa(ix,iy,1,is))
 *       ..compute rate for is->is+1
               t0 = phm0*rsa(ix,iy,is)*vol(ix,iy)*ne(ix,iy)*na(ix,iy,is)  !srv 05.06.18
-     &            *hz(ix,iy)                                             !srv 09.01.01
+     &            *hz(ix,iy)*rescal_is                                   !srv 09.01.01
 *       ..compute parallel momentum source
               t1 = ((am(is)+am(is+1))/2.0_R8)*mp*t0
               if (styl0.eq.0) then
@@ -426,6 +457,14 @@ c accounted for)
        enddo
 *   ..compute source terms for electron heat loss and radiation
        do is = 0, ns-1
+*      ..multiply the electron cooling and radiation from a fluid
+*      ..neutral species by b2mndr_rescale_neutrals_sources (the factor
+*      ..is 1 unless coupled to Eirene)
+        if (is_neutral(is)) then
+         rescal_is = neutral_sources_rescale
+        else
+         rescal_is = 1.0_R8
+        endif
         do ix = -1, nx
          if(rightix(ix,iy).ne.nx+1 .and. leftix(ix,iy).ne.-2 .and.
      &      topiy(ix,iy).ne.ny+1 .and. bottomiy(ix,iy).ne.-2 .and.
@@ -435,7 +474,8 @@ c accounted for)
 *      ..compute electron cooling rate for is->any
 *      ..includes line radiation, bremsstrahlung and ionisation contributions
 *      ..for adpak rates, also contains recombination and CX terms
-          t0 = phm0*rqa(ix,iy,is)*vol(ix,iy)*ne(ix,iy)*na(ix,iy,is)      !srv 05.06.18
+          t0 = phm0*rqa(ix,iy,is)*vol(ix,iy)*ne(ix,iy)*na(ix,iy,is)*
+     &         rescal_is                                                !srv 05.06.18
 *      ..compute electron heat sink
           she0(ix,iy,0) = she0(ix,iy,0)+rf0*t0
           she0(ix,iy,3) = she0(ix,iy,3)-
@@ -447,12 +487,14 @@ c accounted for)
           endif
           rqahe(ix,iy,is) = rqahe(ix,iy,is) + t0
 *      ..compute line radiation rate for is->any
-          t0 = phm0*rrd(ix,iy,is)*vol(ix,iy)*ne(ix,iy)*na(ix,iy,is)      !srv 05.06.18
+          t0 = phm0*rrd(ix,iy,is)*vol(ix,iy)*ne(ix,iy)*na(ix,iy,is)*
+     &         rescal_is                                                !srv 05.06.18
 *      ..compute line radiation
           rqrad(ix,iy,is) = t0
           b2rad=b2rad-t0
 *      ..compute bremsstrahlung radiation rate for is->any
-          t0 = phm0*rbr(ix,iy,is)*vol(ix,iy)*ne(ix,iy)*na(ix,iy,is)      !srv 05.06.18
+          t0 = phm0*rbr(ix,iy,is)*vol(ix,iy)*ne(ix,iy)*na(ix,iy,is)*
+     &         rescal_is                                                !srv 05.06.18
 *      ..compute bremsstrahlung radiation
           rqbrm(ix,iy,is) = t0
           b2brem=b2brem-t0

@@ -1053,6 +1053,9 @@
 				<type>real</type>
 				<description>
 					Multiplier to the neutral sources (either computed by Eirene or the corresponding rate coefficients).
+					For coupled runs, this also multiplies the b2stel fluid-neutral ionisation contributions to particle, parallel momentum and atom heat sources, and fluid-neutral electron cooling and radiation.
+					Ionisation from charged species is not rescaled. Recombination is already rescaled through the rate coefficients in b2mndr.
+					The ionisation rate coefficient itself is unchanged, so prompt redeposition uses the unscaled rate. This factor is forced to 1 when b2mndr_eirene is zero.
 				</description>
 			</switch>
 			<switch>
