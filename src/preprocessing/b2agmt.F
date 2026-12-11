@@ -390,7 +390,7 @@
          ! in the extension of the vector from the boundary cell center and the face center.
          dpsiFace = g%vxFpsi(v2) - g%vxFpsi(v1)
          if (abs(fcPsi-bcFpsi) .lt. 1e-1_R8*abs(dpsiFace)) then ! get the guard cell on the same fpsi
-           ! Calculate intersection point - find point on face where psi = fcPsi
+           ! Find the point on the face with psi = bcFpsi
            t0 = (bcFpsi - g%vxFpsi(v1)) / dpsiFace
            isx(1) =  g%vxX(v1) + t0 *(g%vxX(v2)- g%vxX(v1))
            isy(1) =  g%vxY(v1) + t0 *(g%vxY(v2)- g%vxY(v1))
