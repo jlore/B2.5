@@ -1412,7 +1412,7 @@ CONTAINS
     s%eirene_sheath_pot = 1
     s%ird_aver = 0
     s%iav_run = 0
-    s%eirene_extrap = 0
+    s%eirene_extrap = 1
     s%eirene_uub_style = 0
     s%eirene_background = 1
     s%eirene_print_minmax = 0
