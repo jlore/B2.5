@@ -93,6 +93,10 @@
         ! coupling coefficients
         real(R8), dimension(:,:,:), allocatable :: pcca
         real(R8), dimension(:,:), allocatable :: pccm
+        ! Rhie-Chow coefficient built without the pseudo-time term of
+        ! the momentum diagonal (switch b2npmo_rhie_no_dt); dimensions
+        ! are cell and species.
+        real(R8), dimension(:,:), allocatable :: pcca_no_dt
 
         ! derived state quantities, at cell centres
         ! first dimension is cv
@@ -1432,6 +1436,8 @@
       dv % pcca = 0._R8
       dv % pccm = 0._R8
 #endif
+      allocate( dv % pcca_no_dt( nCv, 0:ns-1 ) )
+      dv % pcca_no_dt = 0._R8
 
 ! time derivatives
       allocate( dv % dnadt( nCv, 0:ns-1 ) )
@@ -1604,6 +1610,7 @@
       deallocate( dv % corzt )
       deallocate( dv % pcca )
       deallocate( dv % pccm )
+      deallocate( dv % pcca_no_dt )
 
       deallocate( dv % dnadt )
       deallocate( dv % dmodt )

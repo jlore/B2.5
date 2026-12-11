@@ -345,6 +345,7 @@ c pcm switches
       real (kind=R8) :: b2npco_pcm1
       real (kind=R8) :: b2npht_pcm0
       real (kind=R8) :: b2npht_pcm1
+      integer :: b2npmo_rhie_no_dt
 
 c growth guard switches
       integer :: growth_guard
@@ -1001,10 +1002,14 @@ c Zhdanov closure switches
         s % b2npht_rxg =  1.0_R8
         s % b2npmo_rxg =  1.0e6_R8 !! 10^6 !!
       end if
+c     pcm0 and pcm1 are not reset for b2mndt_style=2, unlike in the
+c     structured code; see the note on the Rhie-Chow coefficient and
+c     the time step in b2npmo
       s % b2npco_pcm0 = 1.0_R8
       s % b2npco_pcm1 = 1.0_R8
       s % b2npht_pcm0 = 1.0_R8
       s % b2npht_pcm1 = 1.0_R8
+      s % b2npmo_rhie_no_dt = 0
 
       s % xfm0       =  1.0_R8
       s % xfm1       =  1.0_R8
@@ -1727,6 +1732,7 @@ c pcm switches
       call ipgetr ('b2npco_pcm1', s % b2npco_pcm1)
       call ipgetr ('b2npht_pcm0', s % b2npht_pcm0)
       call ipgetr ('b2npht_pcm1', s % b2npht_pcm1)
+      call ipgeti ('b2npmo_rhie_no_dt', s % b2npmo_rhie_no_dt)
 
 c addition numerical relaxation
       call ipgetr ('b2stcx_rg0', s % b2stcx_rg0)
@@ -2392,6 +2398,11 @@ c b2nxfc
 c b2npmo
         call xertst(0.0_R8.lt.s%b2npmo_rxg,
      &                                'faulty parameter b2npmo rxg')
+        call xertst(0.le.s%b2npmo_rhie_no_dt.and.
+     &    s%b2npmo_rhie_no_dt.le.2,
+     &    'b2npmo_rhie_no_dt should be 0, 1 or 2')
+        call xertst(s%b2npmo_rhie_no_dt.eq.0.or.s%b2mndt_style.eq.1,
+     &    'b2npmo_rhie_no_dt requires b2mndt_style = 1')
 
 c nsmin and nxmax
        if (s%nsmin.gt.ns) then

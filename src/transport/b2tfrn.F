@@ -201,6 +201,16 @@ cwdk   still to be checked: vis_per and vis_q also in b2tfnb?
      &   (dpbc(mpg%fcCv(iFc,1)) + dpbc(mpg%fcCv(iFc,2)))*
      &   (geo%fcHc(iFc,1) + geo%fcHc(iFc,2))
        enddo
+*   ..with b2npmo_rhie_no_dt=2 use the coefficient without the
+*     pseudo-time term, as b2tfnb does for the particle flux
+       if (switch%b2npmo_rhie_no_dt.eq.2) then
+        do iFc = 1, nFc
+         wrk1(iFc) = switch%b2npco_pcm1*0.5_R8*geo%fcPbs(iFc)*
+     &    (dv%pcca_no_dt(mpg%fcCv(iFc,1),is)*pl%na(mpg%fcCv(iFc,1),is) +
+     &     dv%pcca_no_dt(mpg%fcCv(iFc,2),is)*pl%na(mpg%fcCv(iFc,2),is))/
+     &    (geo%fcQgam(iFc,0)*(geo%fcHc(iFc,1) + geo%fcHc(iFc,2)))
+        enddo
+       endif
        dv%fna_eir(:,0,is) = dv%fna_eir(:,0,is) - wrk1*(dpb(:,0) - wrk2)
 
       enddo !is

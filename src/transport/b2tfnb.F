@@ -531,6 +531,20 @@ cwdk                   (original code: simple averaging)
       enddo
       cdpb(:,1) = 0.0_R8
       term   = -cdpb(:,0)*(dpb(:,0) - dpbm)
+*   ..with b2npmo_rhie_no_dt=2 the flux uses the coefficient without
+*     the pseudo-time term, while cdpb, which enters the continuity
+*     matrix below, keeps the ordinary coefficient
+      if (switch%b2npmo_rhie_no_dt.eq.2) then
+        do iFc = 1, nFc
+          iCv1 = mpg%fcCv(iFc,1)
+          iCv2 = mpg%fcCv(iFc,2)
+          term(iFc) = -switch%b2npco_pcm1*0.5_R8*geo%fcPbs(iFc)*
+     &     (dv%pcca_no_dt(iCv1,isb)*pl%na(iCv1,isb) +
+     &      dv%pcca_no_dt(iCv2,isb)*pl%na(iCv2,isb))/
+     &     (geo%fcQgam(iFc,0)*(geo%fcHc(iFc,1) + geo%fcHc(iFc,2)))*
+     &     (dpb(iFc,0) - dpbm(iFc))
+        enddo
+      endif
       fna_mdf0(:,0)      = fna_mdf0(:,0) + term
       dv%fna_32(:,0,isb) = dv%fna_32(:,0,isb) + term
 

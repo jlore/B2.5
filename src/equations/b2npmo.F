@@ -103,6 +103,7 @@
 
 *   ..local variables
       integer iCv, iFc, iCn, is, ireg, k
+      integer :: rhie_changed, rhie_fallback
       integer :: vcount(0:ns-1)
       character chns*3                                                 !srv 04.07.08
       real (kind=R8) :: mm(0:ns-1), am1(0:ns-1)                        !som 13.11.20
@@ -136,6 +137,9 @@
      1  z12(nCv), z22(nCv),
      2  zf1(nCv), zf2(nCv),
      3  rho_b_rel(nCv), resmt(nCv)
+      real (kind=R8) :: rhie_pcca_no_dt(nCv,0:ns-1),
+     &  rhie_pccm_no_dt(nCv), rhie_dt_sum(nCv), rhie_denom,
+     &  rhie_ratio, rhie_ratio_min, rhie_ratio_max
 
       real(kind=R8) :: guard_du
       real (kind=R8) ::
@@ -313,6 +317,8 @@ c time-dependent treatment
       call sfill (nCv, 0.0_R8, dv%resmt, 1)
       call sfill (nCv, 0.0_R8, resmt, 1)
       call sfill (nCv, 0.0_R8, ctcft, 1)                               !srv 06.04.07
+      rhie_fallback=0
+      if (switch%b2npmo_rhie_no_dt.ne.0) rhie_pcca_no_dt=0.0_R8
 
 * ..main computation
       lnlam = dv%lnlam ! copy
@@ -335,12 +341,13 @@ c time-dependent treatment
 !$omp& shared(st_ext, ehxp)
 !$omp& reduction(+:resmt, flct, cvct, smt)
 !$omp& reduction(+:ctcft)
+!$omp& reduction(+:rhie_fallback)
 !$omp& private(rob, pb, wrk0, flub, flcb, b2npmo_solvedum)
 !$omp& private(pb1, rob1, wrkf0)
 !$omp& firstprivate(lnlam)
 !$omp& private(is, k)
 !$omp& lastprivate(kt_neo)
-!$omp& private(wrkf, wrk1, smb)
+!$omp& private(wrkf, wrk1, smb, rhie_denom)
 !$omp& private(smbfrea, smbfria, smbtfea, smbtfia)
 !$omp& private(smbch, smbtf, smbvtmp)
 !$omp& private(smbgp, flubv, wrk2, smbvh, smbvv, wrk3)
@@ -363,6 +370,7 @@ c time-dependent treatment
 !$omp& shared(cimp2, zeff, z2n_cv, rxg_npmo, dtim)
 !$omp& shared(c_hTA_an_fl_save, c_R_TA_an_save)
 !$omp& shared(rho_A_rel, avm_u, ts_factor)
+!$omp& shared(rhie_pcca_no_dt)
 #endif
 !      do is = 0, ns-1
       do is = switch%nsmin, switch%nsmax-1
@@ -691,10 +699,32 @@ c    ..compare matrices
      &    pb1, pl%ua(:,is), smb,
      &    flcb, cvcb, dv%resmo(:,is), ctcfb, dv%corua(:,is),
      &    dv%pcca(:,:,is), aa, wrk1, 'b2usmo_'//chns)
+*        Rhie-Chow coefficient without the pseudo-time term. b2usmo
+*        returns the momentum diagonal aad0 in wrk1. smodt(:,3) is
+*        -V*Hz/dt (with time factors), so adding smodt(:,3)*rho removes
+*        the pseudo-time contribution from aad0. The momentum matrix
+*        and its correction are not changed. Where the remaining
+*        diagonal is not positive the ordinary coefficient is kept.
+         if (switch%b2npmo_rhie_no_dt.ne.0) then
+           rhie_pcca_no_dt(:,is)=0.0_R8
+           do iCv=1,nCv
+             if (dv%pcca(iCv,1,is).eq.0.0_R8) cycle
+             rhie_denom=wrk1(iCv)+sr%smodt(iCv,3,is)*rob(iCv)
+             if (rhie_denom.gt.0.0_R8) then
+               rhie_pcca_no_dt(iCv,is)=dv%pcca(iCv,1,is)*
+     &           wrk1(iCv)/rhie_denom
+             else
+               rhie_pcca_no_dt(iCv,is)=dv%pcca(iCv,1,is)
+               rhie_fallback=rhie_fallback+1
+             endif
+           enddo
+         endif
          last_solve_9(0:mpg%nnreg(0)) = solvemo(is,0:mpg%nnreg(0))
 csw 21feb2014 added this else branch
        else
          dv%pcca(:,:,is)  = 0.0_R8
+         if (switch%b2npmo_rhie_no_dt.ne.0)
+     &     rhie_pcca_no_dt(:,is)=0.0_R8
 !         dv%resmo(:,is) = 0.0_R8       ! it is useful to know resmo    !srv 22.05.18
          dv%corua(:,is) = 0.0_R8
        endif
@@ -759,9 +789,33 @@ c     ..compare 9-pt stencil matrix
      &    solvemt, itcnt, rxg_npmo, ro, rz, pr, pz, wrk0,
      &    smt, flct, cvct,
      &    dv%resmt, ctcft, dv%corut, dv%pccm, aa, wrk1, 'b2usmo_total')
+*       The total momentum diagonal contains the mass-density-weighted
+*       sum of the species pseudo-time terms. Remove that sum for a
+*       separate coefficient; dv%pccm is not changed.
+        if (switch%b2npmo_rhie_no_dt.ne.0) then
+          rhie_dt_sum=0.0_R8
+          rhie_pccm_no_dt=0.0_R8
+          do is=switch%nsmin,switch%nsmax-1
+            rhie_dt_sum=rhie_dt_sum+sr%smodt(:,3,is)*
+     &        pl%na(:,is)*am(is)*mp
+          enddo
+          do iCv=1,nCv
+            if (dv%pccm(iCv,1).eq.0.0_R8) cycle
+            rhie_denom=wrk1(iCv)+rhie_dt_sum(iCv)
+            if (rhie_denom.gt.0.0_R8) then
+              rhie_pccm_no_dt(iCv)=dv%pccm(iCv,1)*
+     &          wrk1(iCv)/rhie_denom
+            else
+              rhie_pccm_no_dt(iCv)=dv%pccm(iCv,1)
+              rhie_fallback=rhie_fallback+1
+            endif
+          enddo
+        endif
         last_solve_9(0:mpg%nnreg(0)) = solvemt(0:mpg%nnreg(0))
       else
         dv%pccm  = 0.0_R8
+        if (switch%b2npmo_rhie_no_dt.ne.0)
+     &    rhie_pccm_no_dt=0.0_R8
 !        dv%resmt = 0.0_R8            ! it is useful to know resmt      !srv 22.05.18
         dv%corut = 0.0_R8
       endif                                                             !srv 06.07.10
@@ -959,6 +1013,75 @@ c     ..compare 9-pt stencil matrix
 
 *   ..correct pcca
       call b2nxcm (nCv, ns, dv%pccm, dv%pcca)
+*     Note on the Rhie-Chow coefficient and the time step.
+*     pcca(:,1,:) is V*hz*(Bx/B)/aad0, where aad0 is the diagonal of the
+*     momentum equation. aad0 contains the time term V*hz*rho/dt, so
+*     the Rhie-Chow particle flux of b2tfnb and b2tfrn, and with it the
+*     converged state, depends on the time step. b2npmo_rhie_no_dt
+*     removes that dependence for b2mndt_style=1 only.
+*     Open points for b2mndt_style=2, to be revisited:
+*     1. The structured code (b2npc7, b2npc9, b2npc11) sets pcm0 and
+*        pcm1 to zero for style 2, so it has no Rhie-Chow particle flux
+*        and no velocity update after the continuity solve. This code
+*        did the same until the commit "Fixing Rhie-Chow and rxg
+*        treatment in time-dependent mode" (November 2026), which
+*        enabled both on purpose: b2npco_pcm0 and b2npco_pcm1 now
+*        default to 1 for both styles. The descriptions of b2npco_pcm
+*        and b2npht_pcm in b2input.xml still state the old behaviour
+*        and should be corrected.
+*     2. If the term is kept for style 2, its coefficient contains the
+*        physical time step. A steady state reached with style 2 then
+*        depends on dt, and the term vanishes for small dt.
+*     3. The standard remedy keeps dt in the coefficient and adds to
+*        the face flux the term
+*          d*(rho/dt)*(u_face_old - face average of u_cell_old),
+*        with d the Rhie-Chow coefficient at the face. In a converged
+*        steady state this cancels the dt dependence. See Choi, Numer.
+*        Heat Transfer A 36 (1999); Yu et al., Numer. Heat Transfer B
+*        42 (2002); Pascau, Int. J. Numer. Meth. Fluids 65 (2011). It
+*        needs the face flux of the previous time step to be stored,
+*        also in the restart file, and the extra term in b2tfnb and
+*        b2tfrn. It would apply to style 1 as well, as an alternative
+*        to b2npmo_rhie_no_dt that keeps the time-step damping.
+*     4. The subtraction used below is also valid algebraically for
+*        style 2, where b2smdt fills smodt, but the resulting flux is
+*        not consistent with the time-dependent momentum equation.
+*        b2mod_switches therefore rejects the switch for style 2.
+*     Combine the no-dt species and total coefficients in the same way
+*     as b2nxcm combines pcca and pccm. The result is stored in
+*     dv%pcca_no_dt. With b2npmo_rhie_no_dt=1 it also replaces
+*     pcca(:,1,:), so both the particle flux and the continuity matrix
+*     use it. With b2npmo_rhie_no_dt=2 pcca is left unchanged and only
+*     the particle fluxes in b2tfnb and b2tfrn use dv%pcca_no_dt.
+      if (switch%b2npmo_rhie_no_dt.ne.0) then
+        dv%pcca_no_dt=0.0_R8
+        rhie_changed=0
+        rhie_ratio_min=huge(1.0_R8)
+        rhie_ratio_max=0.0_R8
+        do is=0,ns-1
+          do iCv=1,nCv
+            if (dv%pcca(iCv,1,is).eq.0.0_R8) cycle
+            t0=sign(max(abs(rhie_pccm_no_dt(iCv)),
+     &        abs(rhie_pcca_no_dt(iCv,is))),
+     &        rhie_pccm_no_dt(iCv)+rhie_pcca_no_dt(iCv,is))
+            rhie_ratio=abs(t0/dv%pcca(iCv,1,is))
+            rhie_ratio_min=min(rhie_ratio_min,rhie_ratio)
+            rhie_ratio_max=max(rhie_ratio_max,rhie_ratio)
+            rhie_changed=rhie_changed+1
+            dv%pcca_no_dt(iCv,is)=t0
+            if (switch%b2npmo_rhie_no_dt.eq.1) dv%pcca(iCv,1,is)=t0
+          enddo
+        enddo
+        if (ncall_b2npmo.eq.0) then
+          write(*,*) 'b2npmo: Rhie-Chow coefficient without ',
+     &      'pseudo-time term, mode ',switch%b2npmo_rhie_no_dt
+          write(*,*) '  cells and species set: ',rhie_changed
+          write(*,*) '  non-positive diagonals, ordinary value kept: ',
+     &      rhie_fallback
+          write(*,*) '  min and max ratio to the ordinary value: ',
+     &      rhie_ratio_min,rhie_ratio_max
+        endif
+      endif
       if (switch%b2npmo_iout.ne.0 .or. switch%iout_b2wdat .eq. 4) then  !srv 12.07.02 {
        do is = 0, ns-1
         write (chns,'(i3.3)') is                                        !srv 18.05.02
