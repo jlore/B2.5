@@ -169,12 +169,13 @@
 #endif
       do is = 0, ns-2
        if (lnext(is,is+1)) then
-*     ..suppress the ionisation of a fluid-neutral placeholder species
-*     ..when Eirene handles the real neutral population: Eirene already
-*     ..delivers the ionisation source of species is+1 through b2stbr,
-*     ..and the B2 density of species is is only a floor value. The
-*     ..rate rsa itself is left untouched because b2stbr uses it for
-*     ..the prompt-redeposition fraction of the sputtered neutrals.
+*     ..In runs coupled to Eirene the neutrals are followed by Eirene,
+*     ..which returns the ionisation source of species is+1 through
+*     ..b2stbr. Ionisation of the fluid neutral species kept in B2
+*     ..would add a second source, so its contribution is multiplied
+*     ..by b2mndr_rescale_neutrals_sources. The rate rsa itself is not
+*     ..changed because b2stbr uses it for the prompt-redeposition
+*     ..fraction of the sputtered neutrals.
         if (switch%use_eirene.ne.0.and.is_neutral(is)) then
          rescal_is = switch%neutral_sources_rescale
         else
@@ -204,11 +205,11 @@
            srw%rsana(iCv,is) = t0*pl%na(iCv,is)
            rsanareg(mpg%cvReg(iCv),is)=rsanareg(mpg%cvReg(iCv),is)+
      1      t0*pl%na(iCv,is)
-*       ..compute electron energy sink (diagnostic only, written to
-*       ..balance.nc as b2stel_she_ion_bal; the physical sink is part of
-*       ..the rqa cooling rate below). Rate of events is t0*na; the
-*       ..linearisation follows the she0 sink convention so that the
-*       ..balance sums to -t0*na*rpi*ev
+*       ..compute electron energy sink from ionisation. This is a
+*       ..diagnostic only (b2stel_she_ion_bal in balance.nc); the sink
+*       ..applied to the plasma is part of the rqa cooling rate below.
+*       ..The ionisation rate is t0*na, and the two terms follow the
+*       ..she0 convention so that their sum is -t0*na*rpi*ev
             t2 = t0*pl%na(iCv,is)*rt%rpi(iCv,is)*ev
             she0_ion(iCv,0) = she0_ion(iCv,0)+rf0*t2
             she0_ion(iCv,3) = she0_ion(iCv,3)-
@@ -472,8 +473,9 @@ c accounted for)
       b2brem=0.0_R8
       rad_imp=0.0_R8
       do is = 0, ns-1
-*      ..no B2 electron cooling or radiation from a fluid-neutral
-*      ..placeholder species when Eirene handles the real neutral population
+*      ..in runs coupled to Eirene, multiply the electron cooling and
+*      ..radiation from a fluid neutral species by
+*      ..b2mndr_rescale_neutrals_sources
         if (switch%use_eirene.ne.0.and.is_neutral(is)) then
          rescal_is = switch%neutral_sources_rescale
         else
