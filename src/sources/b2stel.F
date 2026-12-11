@@ -65,7 +65,7 @@
       integer, save :: nimp_tmp, jimp_tmp(DEF_NATM)
       character chns*3!, chk*1                                          !srv 30.06.08
       real (kind=R8) ::
-     *  rf0, t0, t1, t2, tkin, t1i, t1n, tpart(4)
+     *  rf0, t0, t1, t2, tkin, t1i, t1n, tpart(4), rescal_is
       real (kind=R8) :: wrk0(nCv)
       real (kind=R8) ::
      *  sna0_ion(nCv,0:1,0:ns-1), sna0_rec(nCv,0:1,0:ns-1),
@@ -156,7 +156,7 @@
 !svdk exist when parallellizing over is, which are non-trivial to 
 !svdk eliminate
 !$omp parallel default(none)
-!$omp& private(iCv, is, rf0, t0, t1, t2, t1i, t1n)
+!$omp& private(iCv, is, rf0, t0, t1, t2, t1i, t1n, rescal_is)
 !$omp& shared(ns, mpg, switch, srw, pl, dv, rt, rtw, geo)
 !$omp& shared(zn, am)
 !$omp& shared(sna0_ion, shi0_ion, smq0_ion, shn0_ion)
@@ -169,6 +169,17 @@
 #endif
       do is = 0, ns-2
        if (lnext(is,is+1)) then
+*     ..suppress the ionisation of a fluid-neutral placeholder species
+*     ..when Eirene handles the real neutral population: Eirene already
+*     ..delivers the ionisation source of species is+1 through b2stbr,
+*     ..and the B2 density of species is is only a floor value. The
+*     ..rate rsa itself is left untouched because b2stbr uses it for
+*     ..the prompt-redeposition fraction of the sputtered neutrals.
+        if (switch%use_eirene.ne.0.and.is_neutral(is)) then
+         rescal_is = switch%neutral_sources_rescale
+        else
+         rescal_is = 1.0_R8
+        endif
 *     ..particle source and heat source
 #if ( !defined(NO_OPENMP_B2STEL) && defined(_OPENMP) )
 !$omp do 
@@ -179,7 +190,8 @@
            rf0 = switch%b2stel_rxm0*max(0.0_R8,rt%rlsa(iCv,1,is))
 *       ..compute rate for is->is+1
            t0 = switch%b2stel_phm0*
-     &                rtw%rsa(iCv,is)*geo%cvVol(iCv)*dv%ne(iCv)         !srv 05.06.18
+     &                rtw%rsa(iCv,is)*geo%cvVol(iCv)*dv%ne(iCv)*        !srv 05.06.18
+     &                rescal_is
 *       ..compute particle source
            sna0_ion(iCv,0,is+1) = sna0_ion(iCv,0,is+1)+                 !srv 11.09.09 {
      &      (1.0_R8+rf0)*t0*pl%na(iCv,is)
@@ -192,11 +204,15 @@
            srw%rsana(iCv,is) = t0*pl%na(iCv,is)
            rsanareg(mpg%cvReg(iCv),is)=rsanareg(mpg%cvReg(iCv),is)+
      1      t0*pl%na(iCv,is)
-*       ..compute electron energy sink
-            t2 = t0*rt%rpi(iCv,is)*ev
-            she0_ion(iCv,0) = she0_ion(iCv,0)+(1.0_R8+rf0)*t2
+*       ..compute electron energy sink (diagnostic only, written to
+*       ..balance.nc as b2stel_she_ion_bal; the physical sink is part of
+*       ..the rqa cooling rate below). Rate of events is t0*na; the
+*       ..linearisation follows the she0 sink convention so that the
+*       ..balance sums to -t0*na*rpi*ev
+            t2 = t0*pl%na(iCv,is)*rt%rpi(iCv,is)*ev
+            she0_ion(iCv,0) = she0_ion(iCv,0)+rf0*t2
             she0_ion(iCv,3) = she0_ion(iCv,3)-
-     &                          rf0*t2/(dv%ne(iCv)*pl%te(iCv))
+     &                          (1.0_R8+rf0)*t2/(dv%ne(iCv)*pl%te(iCv))
 *       ..compute atom heat source
            t1 = t0*pl%na(iCv,is)*(1.0_R8-switch%BoRiS)*
      &        ((am(is)+am(is+1))/2.0_R8)*(mp/2.0_R8)*
@@ -242,7 +258,7 @@
 *       ..compute rate for is->is+1
              t0 = switch%b2stel_phm0*
      &                 rtw%rsa(iCv,is)*geo%cvVol(iCv)*dv%ne(iCv)*       !srv 05.06.18
-     &           pl%na(iCv,is)*geo%cvHz(iCv)                            !srv 09.01.01
+     &           pl%na(iCv,is)*geo%cvHz(iCv)*rescal_is                  !srv 09.01.01
 *       ..compute parallel momentum source
              t1 = ((am(is)+am(is+1))/2.0_R8)*mp*t0
              if (switch%b2stel_styl0.eq.0) then
@@ -456,6 +472,13 @@ c accounted for)
       b2brem=0.0_R8
       rad_imp=0.0_R8
       do is = 0, ns-1
+*      ..no B2 electron cooling or radiation from a fluid-neutral
+*      ..placeholder species when Eirene handles the real neutral population
+        if (switch%use_eirene.ne.0.and.is_neutral(is)) then
+         rescal_is = switch%neutral_sources_rescale
+        else
+         rescal_is = 1.0_R8
+        endif
         do iCv = 1, mpg%nCi ! internal cells only
          if(mpg%cvReg(iCv).ne.0) then
 *      ..compute damping coefficient
@@ -464,7 +487,7 @@ c accounted for)
 *      ..includes line radiation, bremsstrahlung and ionisation contributions
 *      ..for adpak rates, also contains recombination and CX terms
           t0 = switch%b2stel_phm0*(rtw%rqa(iCv,is)+rtw%rqr(iCv,is))
-     &         *geo%cvVol(iCv)*dv%ne(iCv)*pl%na(iCv,is)    !srv 05.06.18
+     &         *geo%cvVol(iCv)*dv%ne(iCv)*pl%na(iCv,is)*rescal_is !srv 05.06.18
 *      ..compute electron heat sink
           srw%she0(iCv,0) = srw%she0(iCv,0)+rf0*t0
           srw%she0(iCv,3) = srw%she0(iCv,3)-
@@ -478,11 +501,14 @@ c accounted for)
 *         ..line radiation and bremsstrahlung as rqrad and rqbrm below,
 *           rqr to recombination, the rest is ionisation
             tpart(1) = switch%b2stel_phm0*
-     &         rtw%rrd(iCv,is)*geo%cvVol(iCv)*dv%ne(iCv)*pl%na(iCv,is)
+     &         rtw%rrd(iCv,is)*geo%cvVol(iCv)*dv%ne(iCv)*
+     &         pl%na(iCv,is)*rescal_is
             tpart(2) = switch%b2stel_phm0*
-     &         rtw%rbr(iCv,is)*geo%cvVol(iCv)*dv%ne(iCv)*pl%na(iCv,is)
+     &         rtw%rbr(iCv,is)*geo%cvVol(iCv)*dv%ne(iCv)*
+     &         pl%na(iCv,is)*rescal_is
             tpart(4) = switch%b2stel_phm0*
-     &         rtw%rqr(iCv,is)*geo%cvVol(iCv)*dv%ne(iCv)*pl%na(iCv,is)
+     &         rtw%rqr(iCv,is)*geo%cvVol(iCv)*dv%ne(iCv)*
+     &         pl%na(iCv,is)*rescal_is
             tpart(3) = t0-tpart(1)-tpart(2)-tpart(4)
             b2stel_she_part0to3(iCv,0,is,:) =
      &           b2stel_she_part0to3(iCv,0,is,:)+rf0*tpart(:)
@@ -496,7 +522,7 @@ c accounted for)
 *      ..compute line radiation rate for is->any
           t0 = switch%b2stel_phm0*
      &         rtw%rrd(iCv,is)*geo%cvVol(iCv)*dv%ne(iCv)*
-     &                                             pl%na(iCv,is)    !srv 05.06.18
+     &                                   pl%na(iCv,is)*rescal_is    !srv 05.06.18
 *      ..compute line radiation
           srw%rqrad(iCv,is) = t0
           rqradreg(mpg%cvReg(iCv),is)=rqradreg(mpg%cvReg(iCv),is)+t0
@@ -509,7 +535,7 @@ c accounted for)
 *      ..compute bremsstrahlung radiation rate for is->any
           t0 = switch%b2stel_phm0*
      &         rtw%rbr(iCv,is)*geo%cvVol(iCv)*dv%ne(iCv)*
-     &                                             pl%na(iCv,is)    !srv 05.06.18
+     &                                   pl%na(iCv,is)*rescal_is    !srv 05.06.18
 *      ..compute bremsstrahlung radiation
           srw%rqbrm(iCv,is) = t0
           rqbrmreg(mpg%cvReg(iCv),is)=rqbrmreg(mpg%cvReg(iCv),is)+t0
