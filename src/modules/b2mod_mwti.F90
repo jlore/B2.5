@@ -1,4 +1,5 @@
 module b2mod_mwti
+  use b2mod_output_ornl, only: output_level_ornl
   use b2mod_types , only : R8
   use b2mod_subsys
   implicit none
@@ -404,7 +405,9 @@ contains
 #ifdef B25_EIRENE
         if (write_2d.ne.0) call define_neutral_timecdf(ncid,write_2d,nx,ny)
 #endif
-        write(*,*) 'ntstep = ', ntstep
+        if (output_level_ornl.ge.8) then
+          write(*,*) 'ntstep = ', ntstep
+        endif
         rw='write'
         imap(1)=1
         tstepn(1) = ntstep
@@ -5012,8 +5015,10 @@ contains
     implicit none
     character*(*) timnam
     integer ntstep
-    write(*,*) 'Saving ',trim(timnam),' as the time dimension'
-    write(*,*) 'ntstep = ',ntstep
+    if (output_level_ornl.ge.8) then
+      write(*,*) 'Saving ',trim(timnam),' as the time dimension'
+      write(*,*) 'ntstep = ',ntstep
+    endif
     timsav=timnam
     ntsav=ntstep
     return

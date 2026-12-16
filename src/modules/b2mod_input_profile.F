@@ -677,6 +677,8 @@ cdjm Jan2017 Keep linearised sources for balance
       use b2mod_indirect
       use b2mod_b2cmpa
       use b2mod_geo
+      use b2mod_output_ornl, only: output_level_ornl
+      use b2mod_transport_namelist, only: write_nml_transp
       IMPLICIT NONE
       integer :: nx,ny,ns
       integer :: iy,ix,i,ifail,spec,nspec,iiy,iir,
@@ -1227,7 +1229,7 @@ c     Calculate poloidal angle theta (same code used in b2tqna.F)
                 enddo
               enddo
             enddo
-            if (ncall.eq.0) then
+            if (ncall.eq.0.and.output_level_ornl.ge.8) then
               if (elm_data) then
                 write(hlp_frm,'(a,i3,a)')
      .           '(a,1x,a,',nspec,'(1x,i3),3f14.7)'
@@ -1360,7 +1362,7 @@ c*** Clear data to forget previous profiles
         read(99,transport)
 #endif
         write(*,*) 'Read namelist transport from ',trim(filename)
-        write(*,transport)
+        if (write_nml_transp) write(*,transport)
         close(99)
       else
         call xerrab (' No '//trim(filename))

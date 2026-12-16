@@ -64,11 +64,13 @@
 
       if (.not.allocated(r1_9p)) then
 
-        write(*,*) 'Allocating space for b2mod_ma28_for_9diag'
-        write(*,*) 'nnd        = ',nnd_9p
-        write(*,*) 'n_nonzeros = ',n_nonzeros_9p
-        write(*,*) 'solvdim    = ',solvdim_9p
-        write(*,*) 'solvdim1   = ',solvdim1_9p
+        if (output_level_ornl.ge.8) then
+          write(*,*) 'Allocating space for b2mod_ma28_for_9diag'
+          write(*,*) 'nnd        = ',nnd_9p
+          write(*,*) 'n_nonzeros = ',n_nonzeros_9p
+          write(*,*) 'solvdim    = ',solvdim_9p
+          write(*,*) 'solvdim1   = ',solvdim1_9p
+        endif
 
         allocate(r1_9p(1:nnd_9p))
         allocate(s1_9p(1:nnd_9p))
@@ -89,7 +91,9 @@
         allocate(irnh_save_9p(1:n_nonzeros_9p))
         allocate(icnh_save_9p(1:n_nonzeros_9p))
 
-        write(*,*) 'Allocated space for b2mod_ma28_for_9diag'
+        if (output_level_ornl.ge.8) then
+          write(*,*) 'Allocated space for b2mod_ma28_for_9diag'
+        endif
       end if
       return
       end subroutine alloc_b2mod_ma28_for_9diag
@@ -160,8 +164,10 @@ cxpb loop to avoid errors when using OpenMP parallelization.
       call ipgeti ('b2ux9p_style', style)
       call xertst (0.le.style.and.style.lt.3,
      &  'faulty internal parameter style')
-      write(*,*)
-     .  'Allocating space for solver for 9-point stencil matrix'  !srv 11.01.00
+      if (output_level_ornl.ge.8) then
+        write(*,*)
+     .    'Allocating space for solver for 9-point stencil matrix'
+      endif
       if(style.eq.2) then
         mult_nonzero=15
         mult_solvdim=15
@@ -197,8 +203,10 @@ cxpb loop to avoid errors when using OpenMP parallelization.
         allocate(wrk2_9p(1:1))
         allocate(iwrk_9p(1:n2))
       endif
-      write(*,*)
-     .  'Allocated space for solver for 9-point stencil matrix'   !srv 11.01.00
+      if (output_level_ornl.ge.8) then
+        write(*,*)
+     .    'Allocated space for solver for 9-point stencil matrix'
+      endif
 #ifdef _OPENMP
 !$OMP END PARALLEL
 #endif

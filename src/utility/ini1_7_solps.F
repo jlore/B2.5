@@ -1,17 +1,22 @@
 
       subroutine iniilu_7(n1,n2)                                   !sv 11.01.00
+      use b2mod_output_ornl, only: output_level_ornl
       use b2mod_types
       use b2mod_ma28_for_7diag
       use b2mod_indirect
       implicit none
       integer n1,n2
 
-      write(*,*) 
-     . 'INIILU_7: Initialising arrays for 7-point stencil matrix'  !sv 11.01.00
+      if (output_level_ornl.ge.8) then
+        write(*,*)
+     .   'INIILU_7: Initialising arrays for 7-point stencil matrix'
+      endif
       call iniilu_7_w(n_nonzeros_7p,n1,n2,
      .  irn_7p,ish_7p,jsh_7p,ijsh_7p,icn_7p,nc0_7p)                !sv 11.01.00
-      write(*,*) 
-     . 'INIILU_7: Initialised arrays for 7-point stencil matrix'   !sv 11.01.00
+      if (output_level_ornl.ge.8) then
+        write(*,*)
+     .   'INIILU_7: Initialised arrays for 7-point stencil matrix'
+      endif
       return
       end subroutine iniilu_7
 

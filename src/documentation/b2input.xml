@@ -2978,7 +2978,7 @@
 				<default>0</default>
 				<type>integer</type>
 				<description>
-					ORNL-only verbosity control for optional B2.5 text diagnostics, from 0 (minimum production output) to 10 (maximum diagnostic output). Detailed solver, iteration and transport messages require level 8. Default namelist echoes require level 10. Regional tally text is written at every level because the post-processing scripts read it from run.log. Warnings, errors, timestep timing, solver timing requested by b2ux*p_cpu, and convergence monitoring are independent of this switch. Tally calculations and NetCDF output are unchanged. Below level 10, WRITE_NML_BND, WRITE_NML_NEUT, WRITE_NML_NUM and WRITE_NML_TRANSP default to .false.; explicit values in the corresponding namelist files override these defaults. EIRENE output controls remain independent.
+					ORNL-only verbosity control for optional B2.5 and coupling text diagnostics, from 0 (minimum production output) to 10 (maximum diagnostic output). Detailed EIRENE target and recycling-source flux tables, surface-resolved pumped-flux tables, MPI work-distribution tables and optimisation bookkeeping, per-stratum CPU-time allocation tables, and informational boundary-condition descriptions require level 5. Detailed solver, iteration and transport messages require level 8, including solver allocation and workspace-size reports, ILUTERN matrix-size reports, NetCDF time-record bookkeeping messages, interpolated transport-profile echoes, default topology settings, topology-detection notices and gas-puff and recombination-source bookkeeping. The user-corrected jxi, jxa and jsep metadata remain available at every level for get_parm.bpl. EIRENE tally-index arrays, MPI rank-group creation messages, communicator and particle-launch announcements, global source-change diagnostics, BGK exchange-rate and parameter-change tables, volume-recombination source reports, primary source weights and particle counts, source-strength reports, non-default surface-load tables, routine tally-rescaling reports, and the EIRENE and B2.5 per-stratum source tables also require level 8. The B2.5 tables additionally follow eirene_mc_output_style. B2.5 cumulative source totals, aggregate coupling balances, pumped-flux totals, BGK residuals, compact MPI timing estimates and short-cycle stop messages retain their existing output conditions. Default namelist echoes require level 10. Regional tally tables require level 1; region counts, species names and initial ionisation potentials remain available at every level. The pipe_tallies reader supplies the supported plotting scripts from log tallies or b2tallies.nc. EIRENE routine-call traces, plasma-derivative bookkeeping, virtual-species counts, index-mapping messages, emissivity-line announcements, cycle banners and counters, successful restart-file checks, fort.44 and fort.46 write announcements, random-seed details, atomic-reaction metadata and routine source-weight updates require level 8. Explicit EIRENE tracing requests retain their output. Warnings, errors, timestep timing, solver timing requested by b2ux*p_cpu, and convergence monitoring are independent of this switch. Tally calculations and NetCDF output are unchanged. Below level 10, WRITE_NML_BND, WRITE_NML_NEUT, WRITE_NML_NUM, WRITE_NML_TRANSP and WRITE_NML_USER default to .false.; explicit values in the corresponding namelist files override these defaults. WRITE_NML_TRANSP controls both the parameter namelist and the transport input-file namelist; interpolated transport profiles follow level 8 independently. Other EIRENE output controls remain independent.
 				</description>
 			</switch>
 			<switch>
@@ -3516,7 +3516,7 @@
 				<default>1</default>
 				<type>integer</type>
 				<description>
-					If nonzero, prints sources computed by Eirene. If greater than 1, prints them on every use of the recycling sources, not just when they are computed.
+					If nonzero, prints sources computed by Eirene. If greater than 1, prints them on every use of the recycling sources, not just when they are computed. The B2.5 per-stratum source tables also require output_level_ornl to be at least 8; cumulative source totals retain the output-style conditions at every verbosity level.
 				</description>
 			</switch>
 			<switch>
@@ -8165,7 +8165,7 @@
 				<default>.false. for output_level_ornl 0-9; .true. for level 10</default>
 				<type>logical</type>
 				<description>
-					If .true., writes the content of the namelist to stdout after it has been read. An explicit value overrides the default selected by output_level_ornl.
+					If .true., writes the transport parameter namelist and the transport input-file namelist to stdout after each is read. Set this flag in b2.transport.parameters. An explicit value overrides the default selected by output_level_ornl. Interpolated transport-profile echoes are controlled independently by output_level_ornl at level 8.
 				</description>
 			</switch>
 			<switchgroup>
@@ -8450,6 +8450,14 @@
 
 					If there is no b2.user.parameters file present, the flags for user.trc and user_SPb.trc are set to .false..
 					If the tracing files are to be appended but a reading error occurs when opening them, the corresponding filedata element is overwritten to .false..
+				</description>
+			</switch>
+			<switch>
+				<name>WRITE_NML_USER</name>
+				<default>.false. for output_level_ornl 0-9; .true. for level 10</default>
+				<type>logical</type>
+				<description>
+					If .true., writes the user namelist to stdout when user diagnostics are initialised. An explicit value in b2.user.parameters overrides the default selected by output_level_ornl.
 				</description>
 			</switch>
 			<switch>

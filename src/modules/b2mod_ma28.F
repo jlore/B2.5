@@ -57,11 +57,13 @@
 
       if (.not.allocated(r1_5p)) then
 
-        write(*,*) 'Allocating space for b2mod_ma28'
-        write(*,*) 'nnd = ',nnd_5p
-        write(*,*) 'n_nonzeros = ',n_nonzeros_5p
-        write(*,*) 'solvdim = ',solvdim_5p
-        write(*,*) 'solvdim1 = ',solvdim1_5p
+        if (output_level_ornl.ge.8) then
+          write(*,*) 'Allocating space for b2mod_ma28'
+          write(*,*) 'nnd = ',nnd_5p
+          write(*,*) 'n_nonzeros = ',n_nonzeros_5p
+          write(*,*) 'solvdim = ',solvdim_5p
+          write(*,*) 'solvdim1 = ',solvdim1_5p
+        endif
 
         allocate(r1_5p(1:nnd_5p))
         allocate(s1_5p(1:nnd_5p))
@@ -82,7 +84,9 @@
         allocate(irnh_save_5p(1:n_nonzeros_5p))
         allocate(icnh_save_5p(1:n_nonzeros_5p))
 
-        write(*,*) 'Allocated space for b2mod_ma28'
+        if (output_level_ornl.ge.8) then
+          write(*,*) 'Allocated space for b2mod_ma28'
+        endif
       end if
       return
       end subroutine alloc_b2mod_ma28
@@ -154,7 +158,9 @@ cxpb loop to avoid errors when using OpenMP parallelization.
       call xertst (0.le.style.and.style.lt.4,
      &  'faulty internal parameter style')
       if (style.eq.3) call pardiso_require()
-      write(*,*) 'Allocating space for solver'
+      if (output_level_ornl.ge.8) then
+        write(*,*) 'Allocating space for solver'
+      endif
       if(style.eq.2.or.style.eq.3) then
         mult_nonzero=10
         mult_solvdim=15
@@ -185,7 +191,9 @@ cxpb loop to avoid errors when using OpenMP parallelization.
         allocate(wrk2_5p(1:1))
         allocate(iwrk_5p(1:n2))
       endif
-      write(*,*) 'Allocated space for solver'
+      if (output_level_ornl.ge.8) then
+        write(*,*) 'Allocated space for solver'
+      endif
 #ifdef _OPENMP
 !$OMP END PARALLEL
 #endif

@@ -5,6 +5,7 @@
 
       SUBROUTINE ILUTERN_7(N1, N2, N1D,                            !srv 11.01.00 26.12.17
      . ASO1, ASO, AWE, ACP, AEA, ANO, ANO1, RHS, SOL, name)        !srv 11.01.00
+      use b2mod_output_ornl, only: output_level_ornl
       use b2mod_types
       use b2mod_ma28_for_7diag
       use b2mod_pardiso, only: pardiso_solve
@@ -274,7 +275,9 @@ cdpc
          WRITE(6,*) 'ILUTERN'
       endif
       if(lfirst_ilu7) then
-         write(*,*) 'ilutern_7: nz = ',nz                      !srv 11.01.00
+         if (output_level_ornl.ge.8) then
+           write(*,*) 'ilutern_7: nz = ',nz
+         endif
          call xertst(nz.le.N_NONZEROS_7p, 'Increase N_NONZEROS')
          iflag=0
       endif

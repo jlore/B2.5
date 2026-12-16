@@ -1,15 +1,20 @@
 
       subroutine iniilu(n1,n2)
+      use b2mod_output_ornl, only: output_level_ornl
       use b2mod_types
       use b2mod_ma28
       use b2mod_indirect
       implicit none
       integer n1,n2
 
-      write(*,*) 'INIILU: Initialising arrays for solver'
+      if (output_level_ornl.ge.8) then
+        write(*,*) 'INIILU: Initialising arrays for solver'
+      endif
       call iniilu_w(n_nonzeros_5p,n1,n2,
      .  irn_5p,ish_5p,jsh_5p,ijsh_5p,icn_5p,nc0_5p)
-      write(*,*) 'INIILU: Initialised arrays for solver'
+      if (output_level_ornl.ge.8) then
+        write(*,*) 'INIILU: Initialised arrays for solver'
+      endif
       return
       end subroutine iniilu
 

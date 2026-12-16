@@ -1,6 +1,7 @@
       module b2mod_eirene
       use b2mod_types
       use b2mod_plasma
+      use b2mod_output_ornl, only: output_level_ornl
       use b2mod_indirect
       use b2mod_geo
       use b2mod_user_namelist
@@ -45,7 +46,7 @@
       use eirmod_comusr
      , , only: texts, nsph, nspa, nspam
       use eirmod_cinit
-     , , only: fort_lc
+     , , only: fort_lc, eirene_output_level_ornl
       use eirmod_wneutrals
       use eirmod_clgin
      ,   , only : iliin
@@ -315,6 +316,9 @@ csw 26feb2014
 * ..preliminaries
 *   ..subprogram start-up calls
       call subini('eirene_mc')
+#ifdef B25_EIRENE
+      eirene_output_level_ornl = output_level_ornl
+#endif
 *   ..test input
       call xertst (0.le.nx.and.0.le.ny, 'faulty argument nx, ny')
       call xertst (1.le.ns, 'faulty argument ns')
@@ -1108,7 +1112,8 @@ cxpb
 cxpb  Compute recombination sources rescaling factor if necessary
       do istrai = 1, nstrat !{
         if(volsumnold(istrai).gt.0.0_R8) then !{
-          if(output_style.gt.1.or.main_call)
+          if(output_level_ornl.ge.8.and.
+     .       (output_style.gt.1.or.main_call))
      .     write(*,'(a,i2,1p,2(1x,1e14.7))')
      .      'stratum, volsumnold, abs(volsumn) ',
      .      istrai, volsumnold(istrai), abs(volsumn(istrai))/qe
@@ -1346,7 +1351,9 @@ c carlis adding gas puff output for particle balance routine
           igpuff(istrai)=1
         end if
       end do
-      print *,'Number of gas puff sources: ',sum(igpuff)
+      if (output_level_ornl.ge.8) then
+        print *,'Number of gas puff sources: ',sum(igpuff)
+      endif
       if (sum(igpuff).gt.0) then
         do istrai=1,nstrat
           do ls=1,nnatmi
@@ -1360,7 +1367,9 @@ c carlis adding gas puff output for particle balance routine
               endif
               hlp_g(ls)=tflux(istrai)*
      *           gpfc(ls,istrai)*recyctmp
-              print *,'Gas puff strength, atom: ',hlp_g(ls),ls
+              if (output_level_ornl.ge.8) then
+                print *,'Gas puff strength, atom: ',hlp_g(ls),ls
+              endif
             end if
           end do
         end do
@@ -4383,16 +4392,18 @@ c     .     ('Negative eirene_ionising_core must be used with BCCON=13')
       endif     ! IYS 12.01.2018 }
 
       if((main_call.and.output_style.eq.1).or.output_style.gt.1) then !{
-        do istrai=1, nstrat !{
-          write (*,*) 'ISTRATUM = ',istrai
-          do is=0,ns-1 !{
-            write (*,'(a,i3,1p,2(1x,1e14.7))') 'IS,SSNI,SSMO = ',
-     1       is,ssni(istrai,is)*qe,ssmo(istrai,is)
+        if (output_level_ornl.ge.8) then
+          do istrai=1, nstrat !{
+            write (*,*) 'ISTRATUM = ',istrai
+            do is=0,ns-1 !{
+              write (*,'(a,i3,1p,2(1x,1e14.7))') 'IS,SSNI,SSMO = ',
+     1         is,ssni(istrai,is)*qe,ssmo(istrai,is)
+            end do !}
+            write (*,'(a,1p,5(1x,1e14.7))') 'SSEE,SSEI = ',
+     1       ssee(istrai),ssei(istrai)+sseicorr(istrai),
+     2       ssei(istrai),sseicorr(istrai),sseistab(istrai)
           end do !}
-          write (*,'(a,1p,5(1x,1e14.7))') 'SSEE,SSEI = ',
-     1     ssee(istrai),ssei(istrai)+sseicorr(istrai),
-     2     ssei(istrai),sseicorr(istrai),sseistab(istrai)
-        end do !}
+        endif
         write(*,'(a,1p,7(1x,1e14.7))')
      .  'CUM:SSEE,SSEI[1234],SSNI,SSMO = ',
      1   sum(ssee(1:nstrat)),

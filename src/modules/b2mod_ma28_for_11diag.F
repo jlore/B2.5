@@ -65,11 +65,13 @@
 
       if (.not.allocated(r1_11p)) then
 
-        write(*,*) 'Allocating space for b2mod_ma28_for_11diag'
-        write(*,*) 'nnd        = ',nnd_11p
-        write(*,*) 'n_nonzeros = ',n_nonzeros_11p
-        write(*,*) 'solvdim    = ',solvdim_11p
-        write(*,*) 'solvdim1   = ',solvdim1_11p
+        if (output_level_ornl.ge.8) then
+          write(*,*) 'Allocating space for b2mod_ma28_for_11diag'
+          write(*,*) 'nnd        = ',nnd_11p
+          write(*,*) 'n_nonzeros = ',n_nonzeros_11p
+          write(*,*) 'solvdim    = ',solvdim_11p
+          write(*,*) 'solvdim1   = ',solvdim1_11p
+        endif
 
         allocate(r1_11p(1:nnd_11p))
         allocate(s1_11p(1:nnd_11p))
@@ -90,7 +92,9 @@
         allocate(irnh_save_11p(1:n_nonzeros_11p))
         allocate(icnh_save_11p(1:n_nonzeros_11p))
 
-        write(*,*) 'Allocated space for b2mod_ma28_for_11diag'
+        if (output_level_ornl.ge.8) then
+          write(*,*) 'Allocated space for b2mod_ma28_for_11diag'
+        endif
       endif
       return
       end subroutine alloc_b2mod_ma28_for_11diag
@@ -161,8 +165,10 @@ cxpb loop to avoid errors when using OpenMP parallelization.
       call ipgeti ('b2ux11p_style', style)
       call xertst (0.le.style.and.style.lt.3,
      &  'faulty internal parameter style')
-      write(*,*)
-     .  'Allocating space for solver for 11-point stencil matrix'  !srv 11.01.00
+      if (output_level_ornl.ge.8) then
+        write(*,*)
+     .    'Allocating space for solver for 11-point stencil matrix'
+      endif
       if(style.eq.2) then
         mult_nonzero=15
         mult_solvdim=15
@@ -198,8 +204,10 @@ cxpb loop to avoid errors when using OpenMP parallelization.
         allocate(wrk2_11p(1:1))
         allocate(iwrk_11p(1:n2))
       endif
-      write(*,*)
-     .  'Allocated space for solver for 11-point stencil matrix'   !srv 11.01.00
+      if (output_level_ornl.ge.8) then
+        write(*,*)
+     .    'Allocated space for solver for 11-point stencil matrix'
+      endif
 #ifdef _OPENMP
 !$OMP END PARALLEL
 #endif

@@ -1055,6 +1055,7 @@ c Namelist input is read later and overrides these output defaults.
        write_nml_neut = output_level_ornl.ge.10
        write_nml_num = output_level_ornl.ge.10
        write_nml_transp = output_level_ornl.ge.10
+       write_nml_user = output_level_ornl.ge.10
        call print_openmp_info()
        balance_netcdf  = 0 ! Default: do not create balance arrays
        balance_average = 0 ! Default: do not perform averages of balance arrays

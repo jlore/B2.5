@@ -60,11 +60,13 @@
 
       if (.not.allocated(r1_7p))  then
 
-        write(*,*) 'Allocating space for b2mod_ma28_for_7diag'        !sv 11.01.00
-        write(*,*) 'nnd        = ',nnd_7p
-        write(*,*) 'n_nonzeros = ',n_nonzeros_7p
-        write(*,*) 'solvdim    = ',solvdim_7p
-        write(*,*) 'solvdim1   = ',solvdim1_7p
+        if (output_level_ornl.ge.8) then
+          write(*,*) 'Allocating space for b2mod_ma28_for_7diag'
+          write(*,*) 'nnd        = ',nnd_7p
+          write(*,*) 'n_nonzeros = ',n_nonzeros_7p
+          write(*,*) 'solvdim    = ',solvdim_7p
+          write(*,*) 'solvdim1   = ',solvdim1_7p
+        endif
 
         allocate(r1_7p(1:nnd_7p))
         allocate(s1_7p(1:nnd_7p))
@@ -85,7 +87,9 @@
         allocate(irnh_save_7p(1:n_nonzeros_7p))
         allocate(icnh_save_7p(1:n_nonzeros_7p))
 
-        write(*,*) 'Allocated space for b2mod_ma28_for_7diag'         !sv 11.01.00
+        if (output_level_ornl.ge.8) then
+          write(*,*) 'Allocated space for b2mod_ma28_for_7diag'
+        endif
       end if
       return
       end subroutine alloc_b2mod_ma28_for_7diag                       !sv 11.01.00
@@ -157,8 +161,10 @@ cxpb loop to avoid errors when using OpenMP parallelization.
       call xertst (0.le.style.and.style.lt.5,
      &  'faulty internal parameter style')
       if (style.eq.4) call pardiso_require()
-      write(*,*)
-     .  'Allocating space for solver for 7-point stencil matrix'  !srv 11.01.00
+      if (output_level_ornl.ge.8) then
+        write(*,*)
+     .    'Allocating space for solver for 7-point stencil matrix'
+      endif
       if(style.eq.2.or.style.eq.4) then
         mult_nonzero=10
         mult_solvdim=15
@@ -199,8 +205,10 @@ cxpb loop to avoid errors when using OpenMP parallelization.
         allocate(wrk2_7p(1:1))
         allocate(iwrk_7p(1:n2))
       endif
-      write(*,*)
-     .  'Allocated space for solver for 7-point stencil matrix'   !srv 11.01.00
+      if (output_level_ornl.ge.8) then
+        write(*,*)
+     .    'Allocated space for solver for 7-point stencil matrix'
+      endif
 #ifdef _OPENMP
 !$OMP END PARALLEL
 #endif

@@ -4,6 +4,7 @@
       contains
 
       SUBROUTINE ILUTERN_11(N1, N2, N1D, NZ, RHS, SOL, name)      !srv 02.04.18 {
+      use b2mod_output_ornl, only: output_level_ornl
       use b2mod_types
       use b2mod_ma28_for_11diag
       use b2mod_indirect
@@ -184,7 +185,9 @@ cdpc
       endif
 cdpc
       if(lfirst_ilu11) then
-        write(*,*) 'ilutern_11: nz = ',nz
+        if (output_level_ornl.ge.8) then
+          write(*,*) 'ilutern_11: nz = ',nz
+        endif
         call xertst (nz.le.N_NONZEROS_11p, 'Increase N_NONZEROS')
       endif
 

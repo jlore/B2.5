@@ -1,4 +1,5 @@
       subroutine get_jsep(nx,ny,jxi,jxa,jsep)
+      use b2mod_output_ornl, only: output_level_ornl
       use b2mod_types
       use b2mod_geo
       use b2mod_indirect
@@ -62,8 +63,10 @@
       else
         call xerrab ('Invalid number of regions!')
       endif
-      write(*,'(a,3i5)') 'Default settings for jxi, jxa, jsep : ',
-     1                                         jxi, jxa, jsep
+      if (output_level_ornl.ge.8) then
+        write(*,'(a,3i5)') 'Default settings for jxi, jxa, jsep : ',
+     1                                           jxi, jxa, jsep
+      endif
       if (nnreg(0).eq.1) call ipgeti ('b2mwti_jsep',jsep)
       call xertst (-1.le.jsep.and.jsep.le.ny,
      2  'faulty parameter jsep')
@@ -76,7 +79,9 @@
       write(*,'(a,3i5)')
      .           'User-corrected settings for jxi, jxa, jsep : ',
      1                                        jxi, jxa, jsep
-      if (.not.LSN) write(*,*) 'Detected USN-like topology'
+      if (output_level_ornl.ge.8) then
+        if (.not.LSN) write(*,*) 'Detected USN-like topology'
+      endif
 
       call subend ()
       return

@@ -16,6 +16,7 @@
      1  b2stbc_fchy_dia_coreonly, secmodel, area_fix,
      2  sheath_drift_fix, bc_for_equations)                           !srv 19.04.25
       use b2mod_types
+      use b2mod_output_ornl, only: output_level_ornl
       use b2mod_geo
       use b2mod_math
       use b2mod_rates
@@ -820,7 +821,8 @@ cwdk  now need to recompute full diamagnetic component for ud
              if (ishigh) call xertst (ionising_core.eq.0,
      .        'ionising_core switch usage inconsistent with BCCON = 1')
             ENDIF
-            write(*,'(a,1p,g14.7,a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,1p,g14.7,a,a,a,a,i3)')
      .       'BCCON =  1 : constant density ',CONPAR(IS,IB,1),' on ',
      1       BCCHAR(IB),boundary_location(ib),' for species ',IS
             call xertst(CONPAR(IS,IB,1).gt.0.0_R8,
@@ -890,7 +892,8 @@ cwdk  now need to recompute full diamagnetic component for ud
 
         case (2)
           if(new_boundary_files) then
-            write(*,'(a,1p,g14.7,a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,1p,g14.7,a,a,a,a,i3)')
      .       'BCCON =  2 : density gradient ',CONPAR(IS,IB,1),' on ',
      1       BCCHAR(IB),boundary_location(ib),' for species ',IS
             if (core_boundary(ib).and.ishigh)
@@ -966,7 +969,8 @@ cwdk  now need to recompute full diamagnetic component for ud
 
         case (3)
           if(new_boundary_files) then
-            write(*,'(a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,a,a,a,i3)')
      .       'BCCON =  3 : sheath density bc on ',BCCHAR(IB),
      1       boundary_location(ib),
      2       ' for species ',IS
@@ -1005,7 +1009,8 @@ cwdk  now need to recompute full diamagnetic component for ud
 
         case (4)
           if(new_boundary_files) then
-            write(*,'(a,1p,g14.7,a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,1p,g14.7,a,a,a,a,i3)')
      .       'BCCON =  4 : weak density ',CONPAR(IS,IB,1),' on ',
      1       BCCHAR(IB),boundary_location(ib),' for species ',IS
             call xertst(CONPAR(IS,IB,1).gt.0.0_R8,
@@ -1069,7 +1074,8 @@ cwdk  now need to recompute full diamagnetic component for ud
 
         case (5)
           if(new_boundary_files) then
-            write(*,'(a,1p,g14.7,a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,1p,g14.7,a,a,a,a,i3)')
      .       'BCCON =  5 : particle flux per area ',CONPAR(IS,IB,1),
      1       ' on ',BCCHAR(IB),boundary_location(ib),' for species ',IS
           endif
@@ -1115,7 +1121,8 @@ cwdk  now need to recompute full diamagnetic component for ud
 
         case (6)
           if(new_boundary_files) then
-           write(*,'(a,1p,g14.7,a,a,a,a,i3)')
+           if (output_level_ornl.ge.5)
+     .      write(*,'(a,1p,g14.7,a,a,a,a,i3)')
      .      'BCCON =  6 : total particle flux ',CONPAR(IS,IB,1),
      1      ' with const density on ',BCCHAR(IB),
      2      boundary_location(ib),' for species ',IS
@@ -1203,7 +1210,8 @@ cwdk  now need to recompute full diamagnetic component for ud
      .         ('Compile with -DASTRA option to couple to ASTRA!')
 #endif
             end if
-            write(*,'(a,1p,g14.7,a4,a1,a,a13,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,1p,g14.7,a4,a1,a,a13,i3)')
      .       'BCCON =  8 : total particle flux ', CONPAR(IS,IB,1),
      1       ' on ', BCCHAR(IB), boundary_location(ib),
      2       ' for species ',IS
@@ -1480,7 +1488,8 @@ cwdk  now need to recompute full diamagnetic component for ud
 
         case (9)
           if(new_boundary_files) then
-            write(*,'(a,1p,g14.7,a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,1p,g14.7,a,a,a,a,i3)')
      .       'BCCON =  9 : density decay length ',CONPAR(IS,IB,1),
      1       ' on ',BCCHAR(IB),boundary_location(ib),' for species ',IS
             call xertst(CONPAR(IS,IB,1).ne.0.0_R8,
@@ -1581,7 +1590,8 @@ cwdk  now need to recompute full diamagnetic component for ud
 
         case (10)
           if(new_boundary_files) then
-            write(*,'(a,1p,g14.7,a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,1p,g14.7,a,a,a,a,i3)')
      .       'BCCON = 10 : leakage ',CONPAR(IS,IB,1),' on ',BCCHAR(IB),
      1       boundary_location(ib),
      2       ' for species ',IS
@@ -1795,7 +1805,8 @@ cwdk  now need to recompute full diamagnetic component for ud
 
         case (11)
           if(new_boundary_files) then
-           write(*,'(a,a,a,a,i3)')
+           if (output_level_ornl.ge.5)
+     .      write(*,'(a,a,a,a,i3)')
      .      'BCCON = 11 : particle flux feedback boundary condition '//
      .      'on ',BCCHAR(IB),boundary_location(ib),' for species ',IS
            call ipgeti ('b2stbc_isfeedback', isfeedback)
@@ -1885,7 +1896,8 @@ cwdk  now need to recompute full diamagnetic component for ud
 
         case (12)
           if(new_boundary_files) then
-           write(*,'(a,a,a,a,a,i3)')
+           if (output_level_ornl.ge.5)
+     .      write(*,'(a,a,a,a,a,i3)')
      .      'BCCON = 12 : particle density feedback ',
      1      'boundary condition on ',BCCHAR(IB),boundary_location(ib),
      2      ' for species ',IS
@@ -1972,7 +1984,8 @@ cwdk  now need to recompute full diamagnetic component for ud
 
         case (13)
           if(new_boundary_files) then
-            write(*,'(a,a,a,a,i3,a,1p,2g14.7)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,a,a,a,i3,a,1p,2g14.7)')
      .       'BCCON = 13 : particle density to achieve '//
      .       'specified total flux on ',
      1       BCCHAR(IB),boundary_location(ib),
@@ -2097,7 +2110,8 @@ c dpc
         case (14)
           IF(MOMPAR(IS,IB,2).LT.0.5_R8) THEN
             if (new_boundary_files) then
-              write(*,'(a,a,1p,g14.7,a,a,a,a,i3)')
+              if (output_level_ornl.ge.5)
+     .         write(*,'(a,a,1p,g14.7,a,a,a,a,i3)')
      .        'BCCON = 14 with MOMPAR(:,:,2) < 0.5 : marginal ',
      .        'sheath BC, with CONPAR(:,:,1) = ',CONPAR(IS,IB,1),
      .        ' on ',BCCHAR(IB),boundary_location(ib),
@@ -2168,7 +2182,8 @@ c dpc
             ENDIF
           ELSE
             if (new_boundary_files) then
-              write(*,'(a,a,1p,g14.7,a,a,a,a,i3)')
+              if (output_level_ornl.ge.5)
+     .         write(*,'(a,a,1p,g14.7,a,a,a,a,i3)')
      .        'BCCON = 14 with MOMPAR(:,:,2) > 0.5 : non-marginal ',
      .        'sheath BC, with MOMPAR(:,:,1) = ',
      .        MOMPAR(IS,IB,1),' on boundary ',
@@ -2373,7 +2388,8 @@ c dpc
 
         case (15)                                                   !srv 25.09.09 16.02.12
           if(new_boundary_files) then
-            write(*,'(2a,1p,g14.7,a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(2a,1p,g14.7,a,a,a,a,i3)')
      .       'BCCON = 15 : prescribe the decay length for the density',
      &       ' for drifs switched on ',CONPAR(IS,IB,1),' on ',
      1       BCCHAR(IB),boundary_location(ib),' for species ',IS
@@ -2428,14 +2444,16 @@ c dpc
         case (16)
           if(new_boundary_files) then
             if(.not.once_bccon(is)) then                            !srv 05.08.22
-              write(*,'(a,a,i3)')
+              if (output_level_ornl.ge.5)
+     .         write(*,'(a,a,i3)')
      .         'BCCON = 16 : given total particle flux with constant',
      &         ' density for ion is =', is
 !             write all boundaries with this type of boundary condition
               DO IBW=IB,NBC
                 if(BCCHAR(IBW).EQ.'S'.and.BCCON(IS,IBW).EQ.BCCON(IS,IB))
      >           then
-                  write(*,'(a,a,a,a,i3)') ' on ', BCCHAR(IBW),
+                  if (output_level_ornl.ge.5)
+     .             write(*,'(a,a,a,a,i3)') ' on ', BCCHAR(IBW),
      1             boundary_location(ibw),' for species ',IS
                   call xertst(core_boundary(ibw),
      .             'BCCON = 16 only applicable to core boundaries !')
@@ -2473,7 +2491,8 @@ c dpc
                   endif
                 ENDDO
               endif
-              write(*,*) 'BCCON=16: Summed value is ', SCONPAR(IS)
+              if (output_level_ornl.ge.5)
+     .         write(*,*) 'BCCON=16: Summed value is ', SCONPAR(IS)
               NAS = 0.0_R8
               VS = 0.0_R8
               DO IBW=IB,NBC
@@ -2550,7 +2569,8 @@ c dpc
 
         case (18)
           if(new_boundary_files) then
-            write(*,'(a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,a,a,a,i3)')
      .       'BCCON = 18 : modified total particle flux on ',
      1        BCCHAR(IB),boundary_location(ib),' for species ',IS
             call xertst(is.eq.ismain,
@@ -2627,14 +2647,16 @@ c dpc
         case (19)
           if(new_boundary_files) then
             if(.not.once_bccon(is)) then                              !srv 05.08.22
-              write(*,*) 'BCCON = 19 : given sum of particle flux '//
+              if (output_level_ornl.ge.5)
+     .         write(*,*) 'BCCON = 19 : given sum of particle flux '//
      .                   'for isonuclear sequence with constant '//
      .                   'highest ionisation stage density '
 !             write all boundaries with this type of boundary condition
               DO IBW=IB,NBC
                 if(BCCHAR(IBW).EQ.'S'.and.BCCON(IS,IBW).EQ.BCCON(IS,IB))
      >           THEN
-                  write(*,'(a,a,a,a,i3)') ' on ', BCCHAR(IBW),
+                  if (output_level_ornl.ge.5)
+     .             write(*,'(a,a,a,a,i3)') ' on ', BCCHAR(IBW),
      1             boundary_location(ibw),' for species ',IS
                   call xertst(core_boundary(ibw),
      .              'BCCON = 19 only applicable to core boundaries !')
@@ -2672,7 +2694,8 @@ c dpc
                   endif
                 ENDDO
               endif
-              write(*,*) 'BCCON=19: Summed value is ', SCONPAR(IS)
+              if (output_level_ornl.ge.5)
+     .         write(*,*) 'BCCON=19: Summed value is ', SCONPAR(IS)
               NAS = 0.0_R8
               VS = 0.0_R8
               DO IBW=IB,NBC
@@ -2778,7 +2801,8 @@ cxpb  Add contribution from Eirene core boundary fluxes
 
         case (20)
           if(new_boundary_files) then
-            write(*,'(a,1p,g14.7,a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,1p,g14.7,a,a,a,a,i3)')
      .       'BCCON = 20 : constant density (neo) ',
      1       CONPAR(IS,IB,1),' on ',
      1       BCCHAR(IB),boundary_location(ib),' for species ',IS
@@ -2864,12 +2888,14 @@ cxpb Careful here because of BC number clash
               call xerrab('B2STBC -- BCCON=21, DISPLACED')
             endif
             if (.not.once_bccon(is)) then                             !srv 05.08.22
-              write(*,'(a,1p,g14.7)')
+              if (output_level_ornl.ge.5)
+     .         write(*,'(a,1p,g14.7)')
      .         'BCCON = 21 : constant density',CONPAR(IS,IB,1)
               DO IBW=IB,NBC
                 if(core_boundary(ibw).and.BCCON(IS,IBW).EQ.BCCON(IS,IB))
      >           then
-                  write(*,'(a,a,a,a,i3)') ' on ', BCCHAR(IBW),
+                  if (output_level_ornl.ge.5)
+     .             write(*,'(a,a,a,a,i3)') ' on ', BCCHAR(IBW),
      .             boundary_location(ibw),' for species ',IS
                   call xertst(CONPAR(IS,IB,1).gt.0.0_R8,
      1             'BCCON = 21, CONPAR(,,1) !> 0')
@@ -2979,14 +3005,16 @@ cxpb Careful here because of BC number clash
         case (22)
           if(new_boundary_files) then
             if(.not.once_bccon(is)) then                              !srv 05.08.22
-              write(*,'(a,a,i3)')
+              if (output_level_ornl.ge.5)
+     .         write(*,'(a,a,i3)')
      &         'BCCON = 22 : given total particle flux with constant',
      &         ' density for ion is =', is
 !             write all boundaries with this type of boundary condition
               DO IBW=IB,NBC
                 if(core_boundary(ibw).and.BCCON(IS,IBW).EQ.BCCON(IS,IB))
      >           then
-                  write(*,'(a,a,a,a,i3)') ' on ', BCCHAR(IBW),
+                  if (output_level_ornl.ge.5)
+     .             write(*,'(a,a,a,a,i3)') ' on ', BCCHAR(IBW),
      .             boundary_location(ibw),' for species ',IS
                   if (bceni(ibw).ne.23.and.bceni(ibw).ne.24) then
                     write(0,*) 'Should use BCCON(IS,IB).EQ.22 '//
@@ -3039,7 +3067,8 @@ cxpb Careful here because of BC number clash
                   endif
                 ENDDO
               endif
-              write(*,*) 'BCCON=22: Summed value is ', SCONPAR(IS)
+              if (output_level_ornl.ge.5)
+     .         write(*,*) 'BCCON=22: Summed value is ', SCONPAR(IS)
               totflux = 0.0_R8
               t0=0.0e0_R8   ! Volume between two surfaces             !lk 12.12.12 {
               t1=0.0e0_R8   ! Sum of volume-averaged electron and ion temperatures
@@ -3122,14 +3151,16 @@ cxpb Careful here because of BC number clash
         case (23)
           if(new_boundary_files) then
             if(.not.once_bccon(is)) then                              !srv 05.08.22
-              write(*,'(a,a,i3)')
+              if (output_level_ornl.ge.5)
+     .         write(*,'(a,a,i3)')
      .         'BCCON = 23 : given total particle flux with constant',
      &         ' density for main ion is =', ismain
 !             write all boundaries with this type of boundary condition
               DO IBW=IB,NBC
                 if(core_boundary(ibw).and.BCCON(IS,IBW).EQ.BCCON(IS,IB))
      >           THEN
-                  write(*,'(a,a,a,a,i3)') ' on ', BCCHAR(IBW),
+                  if (output_level_ornl.ge.5)
+     .             write(*,'(a,a,a,a,i3)') ' on ', BCCHAR(IBW),
      .             boundary_location(ibw),' for species ',IS
                   call xertst(CONPAR(IS,IBW,1).ge.0.0_R8,
      1             'BCCON = 23, CONPAR(,,1) < 0')
@@ -3185,7 +3216,8 @@ cxpb Careful here because of BC number clash
                   endif
                 ENDDO
               endif
-              write(*,*) 'BCCON=23: Summed value is ', SCONPAR(IS)
+              if (output_level_ornl.ge.5)
+     .         write(*,*) 'BCCON=23: Summed value is ', SCONPAR(IS)
               totfluxn = 0.0_R8
               totfluxi = 0.0_R8
               t0=0.0e0_R8   ! Volume between two surfaces               !lk 12.12.12 {
@@ -3282,7 +3314,8 @@ cxpb  Add contribution from Eirene core boundary fluxes
 
         case (24)
           if(new_boundary_files) then
-            write(*,'(a,1p,g14.7,a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,1p,g14.7,a,a,a,a,i3)')
      .       'BCCON = 24 : constant density (modified by nearby ring) ',
      1       CONPAR(IS,IB,1),' on ',
      1       BCCHAR(IB),boundary_location(ib),' for species ',IS
@@ -3400,12 +3433,14 @@ cxpb  Add contribution from Eirene core boundary fluxes
         case (25)
           if(new_boundary_files) then
            if(.not.once_bccon(is)) then                               !srv 05.08.22
-              write(*,'(a,1p,g14.7)')
+              if (output_level_ornl.ge.5)
+     .         write(*,'(a,1p,g14.7)')
      .         'BCCON = 25 : constant average density',CONPAR(IS,IB,1)
               DO IBW=IB,NBC
                 if(core_boundary(ibw).and.BCCON(IS,IBW).EQ.BCCON(IS,IB))
      >           THEN
-                  write(*,'(a,a,a,a,i3)') ' on ', BCCHAR(IBW),
+                  if (output_level_ornl.ge.5)
+     .             write(*,'(a,a,a,a,i3)') ' on ', BCCHAR(IBW),
      .             boundary_location(ibw),' for species ',IS
                   call xertst(CONPAR(IS,IBW,1).gt.0.0_R8,
      1             'BCCON = 25, CONPAR(,,1) !> 0')
@@ -3507,14 +3542,16 @@ cxpb  Add contribution from Eirene core boundary fluxes
         case (26)
           if(new_boundary_files) then
             if(.not.once_bccon(is)) then                              !srv 05.08.22
-              write(*,'(a,a,i3)')                                     !IYS 21.01.2016
+              if (output_level_ornl.ge.5)
+     .         write(*,'(a,a,i3)')
      .         'BCCON = 26 : given total particle flux with ',        !IYS 21.01.2016
      &         'constant average density for ion is =', is            !IYS 21.01.2016
 !             write all boundaries with this type of boundary condition
               DO IBW=IB,NBC
                 if(core_boundary(ibw).and.BCCON(IS,IBW).EQ.BCCON(IS,IB))
      >           THEN
-                  write(*,'(a,a,a,a,i3)') ' on ', BCCHAR(IBW),
+                  if (output_level_ornl.ge.5)
+     .             write(*,'(a,a,a,a,i3)') ' on ', BCCHAR(IBW),
      .             boundary_location(ibw),' for species ',IS
                   if (bceni(ibw).ne.26.and.bceni(ibw).ne.27) then
                     write(0,*) 'Should use BCCON(IS,IB).EQ.26 '//
@@ -3557,7 +3594,8 @@ cxpb  Add contribution from Eirene core boundary fluxes
                   endif
                 ENDDO
               endif
-              write(*,*) 'BCCON=26: Summed value is ', SCONPAR(IS)
+              if (output_level_ornl.ge.5)
+     .         write(*,*) 'BCCON=26: Summed value is ', SCONPAR(IS)
               totflux = 0.0_R8
               t0=0.0e0_R8   ! Volume between two surfaces               !lk 12.12.12 {
               t1=0.0e0_R8   ! Volume-averaged density on previous surface
@@ -3646,14 +3684,16 @@ cxpb  Add contribution from Eirene core boundary fluxes
         case (27)
           if(new_boundary_files) then
             if(.not.once_bccon(is)) then                              !srv 05.08.22
-              write(*,'(a,a,a,i3)')
+              if (output_level_ornl.ge.5)
+     .         write(*,'(a,a,a,i3)')
      &         'BCCON = 27 : given total particle flux for all ',
      &         'ionisation states within the isonuclear sequence with ',
      &         'constant density for ionisation stage is =', is
               DO IBW=IB,NBC
                 if(core_boundary(ibw).and.BCCON(IS,IBW).EQ.BCCON(IS,IB))
      >           THEN
-                  write(*,'(a,a,a,a,i3)') ' on ', BCCHAR(IBW),
+                  if (output_level_ornl.ge.5)
+     .             write(*,'(a,a,a,a,i3)') ' on ', BCCHAR(IBW),
      .             boundary_location(ibw),' for species ',IS
                   call xertst(CONPAR(IS,IBW,1).ge.0.0_R8,
      1             'BCCON = 27, CONPAR(,,1) < 0')
@@ -3717,7 +3757,8 @@ cxpb  Add contribution from Eirene core boundary fluxes
                   endif
                 ENDDO
               endif
-              write(*,*) 'BCCON=27: Summed value is ', SCONPAR(IS)
+              if (output_level_ornl.ge.5)
+     .         write(*,*) 'BCCON=27: Summed value is ', SCONPAR(IS)
               totfluxn = 0.0_R8
               totfluxi = 0.0_R8
               t0=0.0e0_R8   ! Volume between two surfaces              !lk 12.12.12 {
@@ -3849,7 +3890,8 @@ cxpb  Add contribution from Eirene core boundary fluxes
                 write(*,*) 'Zero density B.C. no longer allowed!'
                 write(*,*) 'Changed to na_min.'
               endif
-              write(*,'(a,a,a,1p,g14.7,a,a,a,a,i3)')
+              if (output_level_ornl.ge.5)
+     .         write(*,'(a,a,a,1p,g14.7,a,a,a,a,i3)')
      .         'BCCON = 28 : density profile from file ',
      1         trim(con_fn(is,ib)),' with maximum of ',CONPAR(IS,IB,1),
      2         ' on ',BCCHAR(IB),boundary_location(ib),
@@ -3857,7 +3899,8 @@ cxpb  Add contribution from Eirene core boundary fluxes
               call xertst(CONPAR(IS,IB,1).gt.0.0_R8,
      1             'BCCON = 28, CONPAR(,,1) !> 0')
             else
-              write(*,'(a,a,a,a,a,a,i3)')
+              if (output_level_ornl.ge.5)
+     .         write(*,'(a,a,a,a,a,a,i3)')
      .         'BCCON = 28 : density profile from file ',
      1         trim(con_fn(is,ib)),' on ', BCCHAR(IB),
      2         boundary_location(ib),' for species ',IS
@@ -3912,7 +3955,8 @@ cxpb  Add contribution from Eirene core boundary fluxes
               write(*,*) 'Zero density B.C. no longer allowed!'
               write(*,*) 'Changed pressure to na_min/max(Ti).'
             endif
-            write(*,'(a,1p,g14.7,a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,1p,g14.7,a,a,a,a,i3)')
      .      'BCCON = 29 : constant pressure ',CONPAR(IS,IB,1),' on ',
      1       BCCHAR(IB),boundary_location(ib),' for species ',IS
             call xertst(CONPAR(IS,IB,1).gt.0.0_R8,
@@ -3979,7 +4023,8 @@ cxpb  Add contribution from Eirene core boundary fluxes
           if(new_boundary_files) then
             call xertst(.not.streql(con_fn(is,ib),' '),
      .       'Particle flux profile file CON_FN not specified!')
-            write(*,'(a,a,a,1p,g14.7,a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,a,a,1p,g14.7,a,a,a,a,i3)')
      .       'BCCON = 30 : particle flux per area: profile from file ',
      1        trim(con_fn(is,ib)),' with a maximum of ',
      .        CONPAR(IS,IB,1),' on ',
@@ -4029,7 +4074,8 @@ cxpb  Add contribution from Eirene core boundary fluxes
 
         case (1)
           if(new_boundary_files) then
-            write(*,'(a,1p,g14.7,a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,1p,g14.7,a,a,a,a,i3)')
      .       'BCMOM =  1 : specified parallel velocity ',
      1        MOMPAR(IS,IB,1),' on ',BCCHAR(IB),boundary_location(ib),
      2       ' for species ',IS
@@ -4102,7 +4148,8 @@ cxpb  Add contribution from Eirene core boundary fluxes
 
         case (2)
           if(new_boundary_files) then
-            write(*,'(a,1p,g14.7,a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,1p,g14.7,a,a,a,a,i3)')
      .       'BCMOM =  2 : parallel velocity gradient ',MOMPAR(IS,IB,1),
      1       ' on ',BCCHAR(IB),boundary_location(ib),' for species ',IS
           endif
@@ -4182,7 +4229,8 @@ cxpb  Add contribution from Eirene core boundary fluxes
 
         case (3)
           if(new_boundary_files) then
-            write(*,'(a,1p,g14.7,a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,1p,g14.7,a,a,a,a,i3)')
      .       'BCMOM =  3 : sheath velocity bc ',MOMPAR(IS,IB,2),' on ',
      1       BCCHAR(IB),boundary_location(ib),' for species ',IS
           endif
@@ -4339,7 +4387,8 @@ cxpb  and max(,,) statement for stability
 
         case (4)
           if(new_boundary_files) then
-            write(*,'(a,1p,g14.7,a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,1p,g14.7,a,a,a,a,i3)')
      .       'BCMOM =  4 : weak velocity ',MOMPAR(IS,IB,1),' on ',
      1       BCCHAR(IB),boundary_location(ib),' for species ',IS
             call xertst(MOMPAR(IS,IB,2).gt.0.0_R8,
@@ -4395,7 +4444,8 @@ cxpb  and max(,,) statement for stability
 
         case (5)
           if(new_boundary_files) then
-            write(*,'(a,1p,g14.7,a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,1p,g14.7,a,a,a,a,i3)')
      .       'BCMOM =  5 : parallel momentum flux per unit area ',
      .        MOMPAR(IS,IB,1),
      1       ' on ',BCCHAR(IB),boundary_location(ib),' for species ',IS
@@ -4449,7 +4499,8 @@ cxpb  and max(,,) statement for stability
 
         case (8)
           if(new_boundary_files) then
-            write(*,'(a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,a,a,a,i3)')
      .       'BCMOM =  8 : limited shear velocity on ',
      1       BCCHAR(IB),boundary_location(ib),' for species ',IS
           endif
@@ -4494,7 +4545,8 @@ cxpb  and max(,,) statement for stability
 
         case (9)
           if(new_boundary_files) then
-            write(*,'(a,1p,g14.7,a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,1p,g14.7,a,a,a,a,i3)')
      .       'BCMOM =  9 : total parallel momentum flux ',
      .       MOMPAR(IS,IB,1),
      1       ' on ',BCCHAR(IB),boundary_location(ib),' for species ',IS
@@ -4577,7 +4629,8 @@ cxpb  and max(,,) statement for stability
 
         case (10)
           if(new_boundary_files) then
-            write(*,'(a,1p,g14.7,a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,1p,g14.7,a,a,a,a,i3)')
      .       'BCMOM = 10 : parallel momentum decay length ',
      .       MOMPAR(IS,IB,1),' on ',
      1       BCCHAR(IB),boundary_location(ib),' for species ',IS
@@ -4628,7 +4681,8 @@ cxpb  and max(,,) statement for stability
 
         case (11)
           if(new_boundary_files) then
-            write(*,'(a,1p,g14.7,a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,1p,g14.7,a,a,a,a,i3)')
      .       'BCMOM = 11 : ROZ parallel momentum bc on ',BCCHAR(IB),
      1       boundary_location(ib),
      2       ' for species ',IS
@@ -4665,7 +4719,8 @@ cxpb  and max(,,) statement for stability
 !srv added accumulation in order to account twice b.c. for corner cells
         case (12)
           if(new_boundary_files) then
-            write(*,'(a,1p,g14.7,a,g14.7,a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,1p,g14.7,a,g14.7,a,a,a,a,i3)')
      .       'BCMOM = 12 : from b2stbc_spb parallel momentum bc '//
      .       'with mompar1 =', MOMPAR(IS,IB,1),
      1       ' and mompar2 =', MOMPAR(IS,IB,2),' on ',
@@ -4741,7 +4796,8 @@ cxpb  and max(,,) statement for stability
         case (13)
           IF(MOMPAR(IS,IB,2).LT.0.5_R8) THEN
             if(new_boundary_files) then
-              write(*,'(a,a,1p,g14.7,a,a,a,a,i3)')
+              if (output_level_ornl.ge.5)
+     .         write(*,'(a,a,1p,g14.7,a,a,a,a,i3)')
      .        'BCMOM = 13 with MOMPAR(:,:,2) < 0.5 : marginal ',
      .        'sheath BC, with MOMPAR(:,:,1) = ',MOMPAR(IS,IB,1),
      .        ' on ',BCCHAR(IB),boundary_location(ib),
@@ -4816,7 +4872,8 @@ cxpb  and max(,,) statement for stability
             ENDIF
           ELSE
             if(new_boundary_files) then
-              write(*,'(a,a,1p,g14.7,a,a,a,a,i3)')
+              if (output_level_ornl.ge.5)
+     .         write(*,'(a,a,1p,g14.7,a,a,a,a,i3)')
      .        'BCMOM = 13 with MOMPAR(:,:,2) > 0.5 : non-marginal ',
      .        'sheath BC, with MOMPAR(:,:,1) = ',
      .        MOMPAR(IS,IB,1),' on boundary ',
@@ -5002,7 +5059,8 @@ cxpb  and max(,,) statement for stability
 !srv added accumulation in order to account twice b.c. for corner cells
         case (14)
           if(new_boundary_files) then
-            write(*,'(a,1p,g14.7,a,g14.7,a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,1p,g14.7,a,g14.7,a,a,a,a,i3)')
      .       'BCMOM = 14 : from b2stbc_spb momentum bc with mompar1 =',
      1       MOMPAR(IS,IB,1),' and mompar2 =', MOMPAR(IS,IB,2),' on ',
      2       BCCHAR(IB),boundary_location(ib),' for species ',IS
@@ -5067,7 +5125,8 @@ cxpb  and max(,,) statement for stability
 
         case (15)
           if(new_boundary_files) then
-            write(*,'(a,a,1p,g14.7,a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,a,1p,g14.7,a,a,a,a,i3)')
      .       'BCMOM = 15 : specified parallel velocity as a function',
      &       ' of poloidal coordinate ',MOMPAR(IS,IB,1),
      1       ' on ',BCCHAR(IB),boundary_location(ib),' for species ',IS
@@ -5092,7 +5151,8 @@ cxpb  and max(,,) statement for stability
 
         case (16)
           if(new_boundary_files) then
-            write(*,'(a,1p,g14.7,a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,1p,g14.7,a,a,a,a,i3)')
      .       'BCMOM = 16 : specified average parallel velocity ',
      .       MOMPAR(IS,IB,1),
      1       ' on ',BCCHAR(IB),boundary_location(ib),' for species ',IS
@@ -5140,7 +5200,8 @@ cxpb  and max(,,) statement for stability
 
         case (17)
           if(new_boundary_files) then
-            write(*,'(a,1p,g14.7,a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,1p,g14.7,a,a,a,a,i3)')
      .       'BCMOM = 17 : parallel momentum leakage ',MOMPAR(IS,IB,1),
      1       ' on ',BCCHAR(IB),boundary_location(ib),' for species ',IS
           endif
@@ -5210,13 +5271,15 @@ cxpb  and max(,,) statement for stability
             call xertst(.not.streql(mom_fn(is,ib),' '),
      .       'Velocity profile file MOM_FN not specified!')
             if (MOMPAR(IS,IB,2).gt.0.0_R8) then
-              write(*,'(a,a,a,1p,g14.7,a,a,a,a,i3)')
+              if (output_level_ornl.ge.5)
+     .         write(*,'(a,a,a,1p,g14.7,a,a,a,a,i3)')
      1         'BCMOM = 18 : parallel velocity profile from file ',
      .          trim(mom_fn(is,ib)),' with maximum of ',
      2          MOMPAR(IS,IB,1),' on ',BCCHAR(IB),
      3          boundary_location(ib),' for species ',IS
             else
-              write(*,'(a,a,a,a,a,a,a,a,i3)')
+              if (output_level_ornl.ge.5)
+     .         write(*,'(a,a,a,a,a,a,a,a,i3)')
      .         'BCMOM = 18 : parallel velocity profile from file ',
      .          trim(mom_fn(is,ib)),' on ',
      1          BCCHAR(IB),' at ',BCPOS(IB),
@@ -5283,7 +5346,8 @@ cxpb  and max(,,) statement for stability
      .       'Density profile file CON_FN not specified!')
             call xertst(.not.streql(mom_fn(is,ib),' '),
      .       'Velocity profile file MOM_FN not specified!')
-            write(*,'(a,1p,g14.7,a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,1p,g14.7,a,a,a,a,i3)')
      .       'BCMOM = 19 : momentum flux profile per unit area ',
      1        MOMPAR(IS,IB,1),' on ',BCCHAR(IB),
      2        boundary_location(ib),' for species ',IS
@@ -5349,7 +5413,8 @@ cxpb  and max(,,) statement for stability
 * ---------------------------------------------------------------------
         case (20)
           if(new_boundary_files) then
-            write(*,'(a,1p,g14.7,a,a,a,a,i3)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,1p,g14.7,a,a,a,a,i3)')
      .          'BCMOM = 20 : parallel velocity at Mach = ',
      1           MOMPAR(IS,IB,1),' on ',
      2           BCCHAR(IB),boundary_location(ib),' for species ',IS
@@ -5405,13 +5470,15 @@ cxpb  and max(,,) statement for stability
             call xertst(.not.streql(mom_fn(is,ib),' '),
      .       'Velocity gradient profile file MOM_FN not specified!')
             if (MOMPAR(IS,IB,2).gt.0.0_R8) then
-              write(*,'(a,a,a,1p,g14.7,a,a,a,a,i3)')
+              if (output_level_ornl.ge.5)
+     .         write(*,'(a,a,a,1p,g14.7,a,a,a,a,i3)')
      1         'BCMOM = 21 : parallel velocity gradient profile '//
      2         'from file ',trim(mom_fn(is,ib)),' with maximum of ',
      3          MOMPAR(IS,IB,1),' on ',BCCHAR(IB),
      4          boundary_location(ib),' for species ',IS
             else
-              write(*,'(a,a,a,a,a,a,a,a,i3)')
+              if (output_level_ornl.ge.5)
+     .         write(*,'(a,a,a,a,a,a,a,a,i3)')
      .         'BCMOM = 21 : parallel velocity gradient profile '//
      1         'from file ',trim(mom_fn(is,ib)),'  on ',
      2          BCCHAR(IB),' at ',BCPOS(IB),
@@ -5497,7 +5564,8 @@ cxpb  and max(,,) statement for stability
           IF(BCCHAR(IB).EQ.'S'.and.use_astra.ne.0) THEN
             ENEPAR(IB,1) = teb_astra*1.0e3_R8                        !srv 14.06.12
           ENDIF
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCENE =  1 : specified electron temperature ',ENEPAR(IB,1),
      1     ' on ',BCCHAR(IB),boundary_location(ib)
           call xertst(ENEPAR(IB,1).gt.0.0_R8,
@@ -5562,7 +5630,8 @@ cxpb  and max(,,) statement for stability
 
       case (2)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCENE =  2 : electron temperature gradient ',ENEPAR(IB,1),
      1     ' on ',BCCHAR(IB),boundary_location(ib)
         endif
@@ -5631,7 +5700,8 @@ cxpb  and max(,,) statement for stability
 
       case (3)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,g14.7,a,g14.7,a,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,g14.7,a,g14.7,a,g14.7,a,a,a)')
      .     'BCENE =  3 : sheath electron with MOMPAR(ismain,IB,2) =',
      1     MOMPAR(ismain,IB,2),' and MOMPAR(ismain,IB,1) =',
      2     MOMPAR(ismain,IB,1),' and POTPAR(IB,2) =',POTPAR(IB,2),
@@ -5888,7 +5958,8 @@ cxpb  and max(,,) statement for stability
 
       case (4)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCENE =  4 : weak electron temperature ',ENEPAR(IB,1),
      1     ' on ',BCCHAR(IB),boundary_location(ib)
           call xertst(ENEPAR(IB,1).gt.0.0_R8,
@@ -5940,7 +6011,8 @@ cxpb  and max(,,) statement for stability
 
       case (5)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCENE =  5 : electron energy flux per area ',ENEPAR(IB,1),
      1     ' on ',BCCHAR(IB),boundary_location(ib)
         endif
@@ -5979,7 +6051,8 @@ cxpb  and max(,,) statement for stability
 
       case (6)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCENE =  6 : total electron energy flux ',ENEPAR(IB,1),
      1     ' with const Te on ',BCCHAR(IB),boundary_location(ib)
         endif
@@ -6274,7 +6347,8 @@ cxpb code segment analog to b2tfhe
      .       ('Compile with -DASTRA option to couple to ASTRA!')
 #endif
           endif
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCENE =  8 : total electron energy flux ',ENEPAR(IB,1),
      1     ' on ',BCCHAR(IB),boundary_location(ib)
         endif
@@ -6380,7 +6454,8 @@ cxpb code segment analog to b2tfhe
 
       case (9)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCENE =  9 : electron temperature decay length ',
      1     ENEPAR(IB,1),' on ',BCCHAR(IB),boundary_location(ib)
           call xertst(ENEPAR(IB,1).ne.0.0_R8,
@@ -6499,7 +6574,8 @@ cxpb code segment analog to b2tfhe
 
       case (10)
         if(new_boundary_files) then
-          write(*,'(a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,a,a)')
      .     'BCENE = 10 : electron heat flux feedback bc on ',
      1     BCCHAR(IB),boundary_location(ib)
           call xertst(lfeedback, 'LFEEDBACK must be turned on!')
@@ -6524,7 +6600,8 @@ cxpb code segment analog to b2tfhe
 !srv added accumulation in order to account twice b.c. for corner cells
       case (11)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,g14.7,a,a,a)')
      .     'BCENE = 11 : from b2stbc_spb '//
      1     'with ENEPAR(,1) =',ENEPAR(IB,1),
      1     ' and ENEPAR(,2) =',ENEPAR(IB,2),
@@ -6594,7 +6671,8 @@ cxpb code segment analog to b2tfhe
 
       case (12)
         if(new_boundary_files) then
-          write(*,'(a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,a,a)')
      .     'BCENE = 12 : sheath electron bc on ',BCCHAR(IB),
      1     boundary_location(ib)
         endif
@@ -6655,7 +6733,8 @@ cxpb code segment analog to b2tfhe
 
       case (13)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      1     'BCENE = 13 : electron energy flux per area '//
      .     'proportional to temperature ',
      2     ENEPAR(IB,1),' on ',BCCHAR(IB),boundary_location(ib)
@@ -6698,7 +6777,8 @@ cxpb code segment analog to b2tfhe
 
       case (14)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCENE = 14 : electron energy leakage ',ENEPAR(IB,1),' on ',
      1     BCCHAR(IB),boundary_location(ib)
         endif
@@ -6734,7 +6814,8 @@ cxpb code segment analog to b2tfhe
       case (15)
         if(bcene_15_style.eq.0) then
           if(new_boundary_files) then
-            write(*,'(a,1p,g14.7,a,a,a)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,1p,g14.7,a,a,a)')
      .       'BCENE = 15 (style = 0) : with GAMMAE =',GAMMAE,
      1       ' on ',BCCHAR(IB),boundary_location(ib)
           endif
@@ -6819,7 +6900,8 @@ cxpb code segment analog to b2tfhe
         elseif(bcene_15_style.eq.1) then
 !srv added accumulation in order to account twice b.c. for corner cells
           if(new_boundary_files) then
-            write(*,'(a,1p,g14.7,a,g14.7,a,a,a)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,1p,g14.7,a,g14.7,a,a,a)')
      .       'BCENE = 15 (style = 1) : with GAMMAE = ',
      .        GAMMAE,' and ENEPAR(IB,1) = ',ENEPAR(IB,1),
      .       ' (def = 0), on ',BCCHAR(IB),
@@ -6937,7 +7019,8 @@ cxpb code segment analog to b2tfhe
         if(bcene_16_style.eq.0) then
 
           if(new_boundary_files) then
-            write(*,'(a,1p,g14.7,a,g14.7,a,a,a)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,1p,g14.7,a,g14.7,a,a,a)')
      .       'BCENE = 16 (style = 0) : '//
      .       'electron temperature feedback by flux ',
      1       ENEPAR(IB,1),' with ',ENEPAR(IB,2),' on ',
@@ -6992,12 +7075,14 @@ cxpb code segment analog to b2tfhe
 
           if(new_boundary_files) then
             if(.not.once_bcene) then                                  !srv 05.08.22
-              write(*,'(a)') 'BCENE = 16 (style = 1) : '//
+              if (output_level_ornl.ge.5)
+     .         write(*,'(a)') 'BCENE = 16 (style = 1) : '//
      .         'Given integrated electron heat flux with constant Te '
 !            write all boundaries with this type of boundary condition
               DO IBW=IB,NBC
                 if(core_boundary(ibw).and.BCENE(IBW).EQ.BCENE(IB)) THEN
-                  write(*,'(a,a,a)') ' on ',BCCHAR(IBW),
+                  if (output_level_ornl.ge.5)
+     .             write(*,'(a,a,a)') ' on ',BCCHAR(IBW),
      .                                    boundary_location(ibw)
                   call xertst(enepar(ibw,1).ne.0.0_R8,
      .             'faulty parameter enepar1')
@@ -7022,7 +7107,8 @@ cxpb code segment analog to b2tfhe
                   endif
                 END DO
               endif
-              write(*,*) 'BCENE=16: Summed value is ', SENEPAR
+              if (output_level_ornl.ge.5)
+     .         write(*,*) 'BCENE=16: Summed value is ', SENEPAR
               TES = 0.0_R8
               volsum = 0.0_R8
               DO IBW=IB,NBC
@@ -7104,7 +7190,8 @@ cxpb code segment analog to b2tfhe
 
       case (17)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,g14.7,a,a,a)')
      .     'BCENE = 17 : shared temperature feedback by flux ',
      1     ENEPAR(IB,1),' with ',ENEPAR(IB,2),' on ',
      1     BCCHAR(IB),boundary_location(ib)
@@ -7191,7 +7278,8 @@ cxpb code segment analog to b2tfhe
 
       case (18)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCENE = 18 : electron temperature fractional drop ',
      1     ENEPAR(IB,1),' on ',BCCHAR(IB),boundary_location(ib)
           call xertst(ENEPAR(IB,1).lt.1.0_R8,
@@ -7249,7 +7337,8 @@ cxpb code segment analog to b2tfhe
 
       case (19)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCENE = 19 : electron temperature decay length (new) ',
      .     ENEPAR(IB,1),' on ',
      1     BCCHAR(IB),boundary_location(ib)
@@ -7327,7 +7416,8 @@ cxpb code segment analog to b2tfhe
 
       case (20)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,g14.7,a,a,a)')
      .     'BCENE = 20 : electron temperature feedback by flux ',
      1     ENEPAR(IB,1),' with ',ENEPAR(IB,2),' on ',
      1     BCCHAR(IB),boundary_location(ib)
@@ -7410,7 +7500,8 @@ cxpb code segment analog to b2tfhe
 
       case (21)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,g14.7,a,a,a)')
      .     'BCENE = 21 : fixed electron temperature '//
      .     '(modified by nearby ring) ',
      1     ENEPAR(IB,1),' with ',ENEPAR(IB,2),' on ',
@@ -7517,7 +7608,8 @@ cxpb code segment analog to b2tfhe
 
       case (22)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCENE = 22 : with ENEPAR(IB,1)= ',ENEPAR(IB,1),
      1     ' on ',BCCHAR(IB),boundary_location(ib)
         endif
@@ -7568,14 +7660,16 @@ cxpb code segment analog to b2tfhe
           call xertst(.not.streql(ene_fn(ib),' '),
      .     'Electron temperature profile file ENE_FN not specified!')
           if (ENEPAR(IB,2).gt.0.0_R8) then
-            write(*,'(a,a,a,1p,g14.7,a,a,a)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,a,a,1p,g14.7,a,a,a)')
      .       'BCENE = 23 : electron temperature profile from file ',
      .        trim(ene_fn(ib)),' with a maximum of ',
      1        ENEPAR(IB,1),' on ',BCCHAR(IB),boundary_location(ib)
             call xertst(ENEPAR(IB,1).gt.0.0_R8,
      1           'BCENE = 23, ENEPAR(,1) !> 0')
           else
-            write(*,'(a,a,a,a,a)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,a,a,a,a)')
      .       'BCENE = 23 : electron temperature profile from file ',
      .        trim(ene_fn(ib)),' on ',BCCHAR(IB),boundary_location(ib)
           endif
@@ -7641,7 +7735,8 @@ cxpb code segment analog to b2tfhe
           IF(BCCHAR(IB).EQ.'S'.and.use_astra.ne.0) THEN
             ENIPAR(IB,1) = tib_astra*1.0e3_R8                          !srv 14.06.12
           ENDIF
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCENI =  1 : specified ion temperature ',ENIPAR(IB,1),
      1     ' on ',BCCHAR(IB),boundary_location(ib)
           call xertst(ENIPAR(IB,1).gt.0.0_R8,
@@ -7706,7 +7801,8 @@ cxpb code segment analog to b2tfhe
 
       case (2)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCENI =  2 : ion temperature gradient ',ENIPAR(IB,1),' on ',
      1     BCCHAR(IB),boundary_location(ib)
         endif
@@ -7775,7 +7871,8 @@ cxpb code segment analog to b2tfhe
 
       case (3)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,g14.7,a,g14.7,a,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,g14.7,a,g14.7,a,g14.7,a,a,a)')
      .     'BCENI =  3 : sheath ion with MOMPAR(ismain,IB,2) =',
      1     MOMPAR(ismain,IB,2),' and MOMPAR(ismain,IB,1) =',
      2     MOMPAR(ismain,IB,1),
@@ -7966,7 +8063,8 @@ cxpb code segment analog to b2tfhe
 
       case (4)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCENI =  4 : weak ion temperature ',ENIPAR(IB,1),' on ',
      1     BCCHAR(IB),boundary_location(ib)
           call xertst(ENIPAR(IB,1).gt.0.0_R8,
@@ -8016,7 +8114,8 @@ cxpb code segment analog to b2tfhe
 
       case (5)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCENI =  5 : ion energy flux per area ',ENIPAR(IB,1),' on ',
      1     BCCHAR(IB),boundary_location(ib)
         endif
@@ -8055,7 +8154,8 @@ cxpb code segment analog to b2tfhe
 
       case (6)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCENI =  6 : total ion energy flux ',ENIPAR(IB,1),
      1     ' with const Ti on ',BCCHAR(IB),boundary_location(ib)
         endif
@@ -8369,7 +8469,8 @@ cxpb code segment analog to b2tfhi
       case (8)
         if(new_boundary_files) then
           if (use_astra.ne.0) ENIPAR(IB,1) = fhib_astra           !srv 28.07.11
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCENI =  8 : total ion energy flux',ENIPAR(IB,1),' on ',
      1     BCCHAR(IB),boundary_location(ib)
         endif
@@ -8513,7 +8614,8 @@ cxpb code segment analog to b2tfhi
 
       case (9)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCENI =  9 : ion temperature decay length ',ENIPAR(IB,1),
      1     ' on ',BCCHAR(IB),boundary_location(ib)
           call xertst(ENIPAR(IB,1).ne.0.0_R8,
@@ -8653,7 +8755,8 @@ cxpb          endif
 
       case (10)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCENI = 10 : ion heat flux feedback bc on ',
      1     BCCHAR(IB),boundary_location(ib)
           call xertst(lfeedback, 'LFEEDBACK must be turned on!')
@@ -8680,7 +8783,8 @@ cxpb          endif
 
       case (11)
         if(new_boundary_files) then
-          write(*,'(a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,a,a)')
      .     'BCENI = 11 : sheath ion bc on ',BCCHAR(IB),
      1     boundary_location(ib)
         endif
@@ -8773,7 +8877,8 @@ cxpb          endif
 
       case (12)
         if(new_boundary_files) then
-          write(*,'(a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,a,a)')
      .     'BCENI = 12 : sheath ion bc on ',BCCHAR(IB),
      1     boundary_location(ib)
         endif
@@ -8828,7 +8933,8 @@ cxpb          endif
 
       case (13)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      1     'BCENI = 13 : ion energy flux per area '//
      1     'proportional to temperature ',
      2     ENIPAR(IB,1),' on ',BCCHAR(IB),boundary_location(ib)
@@ -8871,7 +8977,8 @@ cxpb          endif
 
       case (14)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCCON = 14 : ion energy leakage ',ENIPAR(IB,1),' on ',
      1     BCCHAR(IB),boundary_location(ib)
         endif
@@ -8924,7 +9031,8 @@ cxpb          endif
       case (15)
         IF(MOMPAR(ismain,IB,2).LT.0.5_R8) THEN
           if(new_boundary_files) then
-            write(*,'(a,a,1p,g14.7,a,a,a)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,a,1p,g14.7,a,a,a)')
      .        'BCENI = 15 with MOMPAR(ismain,:,2) < 0.5 : ',
      .        'marginal sheath BC, with ENIPAR(IB,1) = ',ENIPAR(IB,1),
      .        ' on ',BCCHAR(IB),boundary_location(ib)
@@ -9023,7 +9131,8 @@ cxpb          endif
           ENDIF
         ELSE
           if(new_boundary_files) then
-            write(*,'(a,a,1p,g14.7,a,a,a)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,a,1p,g14.7,a,a,a)')
      .        'BCENI = 15 with MOMPAR(ismain,:,2) >= 0.5 : ',
      .        'non-marginal sheath BC, with ENIPAR(:,:,1) = ',
      .         ENIPAR(IB,1),' on ',BCCHAR(IB),boundary_location(ib)
@@ -9106,7 +9215,8 @@ cxpb          endif
       case (16)
         if(bceni_16_style.eq.0) then
          if(new_boundary_files) then
-           write(*,'(a,1p,g14.7,a,g14.7,a,a,a)')
+           if (output_level_ornl.ge.5)
+     .      write(*,'(a,1p,g14.7,a,g14.7,a,a,a)')
      .      'BCENI = 16 (style = 0) : ion temperature feedback '//
      1      'by flux ',ENIPAR(IB,1),' with ',ENIPAR(IB,2),' on ',
      1      BCCHAR(IB),boundary_location(ib)
@@ -9164,12 +9274,14 @@ cxpb          endif
         elseif(bceni_16_style.eq.1)then                               !srv 16.02.12 {
 
          if(new_boundary_files.and.(.not.once_bceni)) then            !srv 05.08.22
-           write(*,*) 'BCENI = 16 (style = 1) : '//
+           if (output_level_ornl.ge.5)
+     .      write(*,*) 'BCENI = 16 (style = 1) : '//
      &      'Given integrated ion heat flux with constant Ti '
 !          write all boundaries with this type of boundary condition
            DO IBW=IB,NBC
              if(core_boundary(ibw).and.BCENI(IBW).EQ.BCENI(IB))THEN
-               write(*,'(a,a,a)') ' on ',BCCHAR(IBW),
+               if (output_level_ornl.ge.5)
+     .          write(*,'(a,a,a)') ' on ',BCCHAR(IBW),
      .                                   boundary_location(ibw)
                call xertst(enipar(ibw,1).ne.0,
      &           'faulty parameter enipar1')
@@ -9199,7 +9311,8 @@ cxpb          endif
                  endif
                ENDDO
              endif
-             write(*,*) 'BCENI=16: Summed value is ', SENIPAR
+             if (output_level_ornl.ge.5)
+     .        write(*,*) 'BCENI=16: Summed value is ', SENIPAR
              TIS = 0.0_R8
              NIVS = 0.0_R8
              DO IBW=IB,NBC
@@ -9282,7 +9395,8 @@ cxpb          endif
 
       case (17)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,g14.7,a,a,a)')
      .     'BCENI = 17 : ion temperature feedback by flux ',
      1     ENIPAR(IB,1),' with ',ENIPAR(IB,2),' on ',
      1     BCCHAR(IB),boundary_location(ib)
@@ -9304,7 +9418,8 @@ c see label 2980
 
       case (18)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCENI = 18 : Ion temperature fractional drop',
      1     ENIPAR(IB,1),' on ',BCCHAR(IB),boundary_location(ib)
           call xertst(ENIPAR(IB,1).lt.1.0_R8,
@@ -9362,7 +9477,8 @@ c see label 2980
 
       case (19)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCENI = 19 : ion temperature decay length (new) ',
      1     ENIPAR(IB,1),' on ',BCCHAR(IB),boundary_location(ib)
           call xertst(ENIPAR(IB,1).ne.0.0_R8,
@@ -9425,7 +9541,8 @@ c see label 2980
 
       case (20)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,g14.7,a,a,a)')
      .     'BCENI = 20 : ion temperature feedback by flux (neo) ',
      1     ENIPAR(IB,1),' with ',ENIPAR(IB,2),' on ',
      1     BCCHAR(IB),boundary_location(ib)
@@ -9522,7 +9639,8 @@ cxpb Careful here because of BC number clash
             write(*,*) 'Please modify b2.boundary.parameters file'
             call xerrab('B2STBC -- BCENI=25, DISPLACED')
           endif
-          write(*,'(a,1p,g14.7,a,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,g14.7,a,a,a)')
      &     'BCENI = 21 : from b2stbc_spb for BCENI with ENIPAR(IB,1) =',
      &     ENIPAR(IB,1),' and ENIPAR(IB,2) =', ENIPAR(IB,2),' on ',
      &     BCCHAR(IB),boundary_location(ib)
@@ -9609,7 +9727,8 @@ cxpb Careful here because of BC number clash
 
       case (22)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      &     'BCENI = 22 : with ENIPAR(IB,1)= ',ENIPAR(IB,1),
      &     ' on ', BCCHAR(IB),boundary_location(ib)
         endif
@@ -9667,12 +9786,14 @@ cxpb Careful here because of BC number clash
 
       case (23)
         if(new_boundary_files.and.(.not.once_bceni)) then             !srv 05.08.22
-          write(*,'(a,1p,g14.7)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7)')
      .     'BCENI = 23 : specified ion temperature ',ENIPAR(IB,1)
 !          write all boundaries with this type of boundary condition
           DO IBW=IB,NBC
             IF (core_boundary(ibw).and.BCENI(IBW).EQ.BCENI(IB)) THEN
-              write(*,'(a,a,a)') ' on ',BCCHAR(IBW),
+              if (output_level_ornl.ge.5)
+     .         write(*,'(a,a,a)') ' on ',BCCHAR(IBW),
      .                                  boundary_location(ibw)
               call xertst(use_astra.ne.0.or.
      .         ENIPAR(IB,1).eq.ENIPAR(IBW,1),
@@ -9790,12 +9911,15 @@ cxpb Careful here because of BC number clash
       case (24)
 !IYS 04.03.2013 {
         if(new_boundary_files.and.(.not.once_bceni)) then             !srv 05.08.22
-          write(*,'(a)') 'BCENI = 24 : Given integrated ion heat flux'//
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a)')
+     . 'BCENI = 24 : Given integrated ion heat flux'//
      &                   ' with constant Ti '
 !          write all boundaries with this type of boundary condition
           DO IBW=IB,NBC
             if (core_boundary(ibw).and.BCENI(IBW).EQ.BCENI(IB)) THEN
-              write(*,'(a,a,a)') ' on ',BCCHAR(IBW),
+              if (output_level_ornl.ge.5)
+     .         write(*,'(a,a,a)') ' on ',BCCHAR(IBW),
      .                                  boundary_location(ibw)
               call xertst(enipar(ibw,1).ne.0,'faulty parameter enipar1')
               if (.not.(bccon(ismain,ib).eq.21 .or.
@@ -9844,7 +9968,8 @@ cxpb Careful here because of BC number clash
               endif
             ENDDO
           endif
-          write(*,*) 'BCENI=24: Summed value is ', SENIPAR
+          if (output_level_ornl.ge.5)
+     .     write(*,*) 'BCENI=24: Summed value is ', SENIPAR
 
           IF(core_boundary(ib)) THEN
             TIS = 0.0_R8  ! Poloidally density-averaged ion temperature in the boundary cell     !IYS 21.01.2016
@@ -9948,7 +10073,8 @@ cxpb Careful here because of BC number clash
 
       case (25)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,g14.7,a,a,a)')
      .     'BCENI = 25 : fixed ion temperature '//
      .     '(modified by nearby ring) ',
      1     ENIPAR(IB,1),' with ',ENIPAR(IB,2),' on ',
@@ -10056,12 +10182,14 @@ cxpb Careful here because of BC number clash
 
       case (26)
         if(new_boundary_files.and.(.not.once_bceni)) then             !srv 05.08.22
-          write(*,'(a,1p,g14.7)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7)')
      .     'BCENI = 26 : specified ion temperature ',ENIPAR(IB,1)
 !         write all boundaries with this type of boundary condition
           DO IBW=IB,NBC
             IF (core_boundary(ibw).and.BCENI(IBW).EQ.BCENI(IB)) THEN
-              write(*,'(a,a,a)') ' on ',BCCHAR(IBW),
+              if (output_level_ornl.ge.5)
+     .         write(*,'(a,a,a)') ' on ',BCCHAR(IBW),
      .                                  boundary_location(ibw)
               call xertst(use_astra.ne.0.or.ENIPAR(IBW,1).gt.0.0_R8,
      1         'BCENI = 26, ENIPAR(,1) !> 0')
@@ -10140,12 +10268,15 @@ cxpb Careful here because of BC number clash
 
       case (27)
         if(new_boundary_files.and.(.not.once_bceni)) then             !srv 05.08.22
-          write(*,'(a)') 'BCENI = 27 : Given integrated ion heat flux'//
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a)')
+     . 'BCENI = 27 : Given integrated ion heat flux'//
      &                   ' with constant Ti '
 !         write all boundaries with this type of boundary condition
           DO IBW=IB,NBC
             if (core_boundary(ibw).and.BCENI(IBW).EQ.BCENI(IB)) THEN
-              write(*,'(a,a,a)') ' on ',BCCHAR(IBW),
+              if (output_level_ornl.ge.5)
+     .         write(*,'(a,a,a)') ' on ',BCCHAR(IBW),
      .                                  boundary_location(ibw)
               call xertst(enipar(ibw,1).ne.0,'faulty parameter enipar1')
             endif
@@ -10175,7 +10306,8 @@ cxpb Careful here because of BC number clash
                 endif
               ENDDO
             endif
-            write(*,*) 'BCENI=27: Summed value is ', SENIPAR
+            if (output_level_ornl.ge.5)
+     .       write(*,*) 'BCENI=27: Summed value is ', SENIPAR
             TIS = 0.0_R8 ! Poloidally density-averaged ion temperature in the boundary cell
             NIVS = 0.0_R8
             t0=0.0e0_R8   ! Volume                                      !lk 12.12.12 {
@@ -10276,14 +10408,16 @@ cxpb Careful here because of BC number clash
           call xertst(.not.streql(eni_fn(ib),' '),
      .     'Ion temperature profile file ENI_FN not specified!')
           if (ENIPAR(IB,2).gt.0.0_R8) then
-            write(*,'(a,a,a,1p,g14.7,a,a,a)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,a,a,1p,g14.7,a,a,a)')
      .       'BCENI = 28 : ion temperature profile from file ',
      .        trim(eni_fn(ib)),' with a maximum of ',
      1        ENIPAR(IB,1),' on ',BCCHAR(IB),boundary_location(ib)
             call xertst(ENEPAR(IB,1).gt.0.0_R8,
      1           'BCENI = 28, ENIPAR(,1) !> 0')
           else
-            write(*,'(a,a,a,a,a)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,a,a,a,a)')
      .       'BCENI = 28 : ion temperature profile from file ',
      .        trim(eni_fn(ib)),' on ',BCCHAR(IB),boundary_location(ib)
           endif
@@ -10346,7 +10480,8 @@ cxpb Careful here because of BC number clash
 
       case (1)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCPOT =  1 : specified potential ',POTPAR(IB,1),' on ',
      1     BCCHAR(IB),boundary_location(ib)
         endif
@@ -10407,7 +10542,8 @@ cxpb Careful here because of BC number clash
 
       case (2)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCPOT =  2 : potential gradient ',POTPAR(IB,1),' on ',
      1     BCCHAR(IB),boundary_location(ib)
         endif
@@ -10494,7 +10630,8 @@ cxpb Careful here because of BC number clash
 
       case (3)
         if(new_boundary_files) then
-          write(*,'(a,a,a,1p,g14.7,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,a,a,1p,g14.7,a)')
      .     'BCPOT =  3 : sheath potential bc on ',BCCHAR(IB),
      1     boundary_location(ib)
         endif
@@ -10664,7 +10801,8 @@ c              fchi=0.0_R8
 
       case (4)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCPOT =  4 : weak potential ',POTPAR(IB,1),
      1     ' on ',BCCHAR(IB),boundary_location(ib)
           call xertst(POTPAR(IB,2).gt.0.0_R8,
@@ -10713,7 +10851,8 @@ c              fchi=0.0_R8
 
       case (5)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCPOT =  5 : current flux density per area ',POTPAR(IB,1),
      1     ' on ',BCCHAR(IB),boundary_location(ib)
         endif
@@ -10752,7 +10891,8 @@ c              fchi=0.0_R8
 
       case (6)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCPOT =  6 : total current flux density ',POTPAR(IB,1),
      1     ' with const potential on ',BCCHAR(IB),boundary_location(ib)
         endif
@@ -10769,7 +10909,8 @@ c              fchi=0.0_R8
 
       case (8)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCPOT =  8 : total current ',POTPAR(IB,1),' on ',
      1     BCCHAR(IB),boundary_location(ib)
         endif
@@ -10826,7 +10967,8 @@ c              fchi=0.0_R8
 
       case (9)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCPOT =  9 : potential decay length ',POTPAR(IB,1),' on ',
      1     BCCHAR(IB),boundary_location(ib)
           call xertst(POTPAR(IB,1).ne.0.0_R8,
@@ -10858,7 +11000,8 @@ c              fchi=0.0_R8
 
       case (10)
         if(new_boundary_files) then
-          write(*,'(a,a,a)') 'BCPOT = 10 : current feedback bc on ',
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,a,a)') 'BCPOT = 10 : current feedback bc on ',
      1     BCCHAR(IB),boundary_location(ib)
           write(*,*) 'NOT YET TESTED !!!!!!!!!!'
           call xertst(lfeedback, 'LFEEDBACK must be turned on!')
@@ -10883,7 +11026,8 @@ c              fchi=0.0_R8
 
       case (11)
         if(new_boundary_files) then
-          write(*,'(a,a,1p,g14.7,a,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,a,1p,g14.7,a,g14.7,a,a,a)')
      &     'BCPOT = 11 : sheath potential bc from b2stbc_spb',
      &     ' with POTPAR(IB,2) =',POTPAR(IB,2),' gammae =', gammae,
      &     ' on ',BCCHAR(IB),boundary_location(ib)
@@ -11083,7 +11227,8 @@ c code here is a part of code from 50000 for istyle_cur_contr_on_S_and_N.eq.1
 
       case (12)
         if(new_boundary_files) then
-          write(*,'(a,a,a,a,a)') 'BCPOT = 12 : Adding contributions ',
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,a,a,a,a)') 'BCPOT = 12 : Adding contributions ',
      &     'from diamagnetic and inertial currents ',
      &     'on ',BCCHAR(IB),boundary_location(ib)
           if(istyle_cur_contr_on_S_and_N.eq.0 .or.
@@ -11145,7 +11290,8 @@ c code here is a part of code from 50000 for istyle_cur_contr_on_S_and_N.eq.1
 
       case (13)
         if(new_boundary_files) then
-          write(*,'(a,a,a,a,a)') 'BCPOT = 13 : Adding contributions ',
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,a,a,a,a)') 'BCPOT = 13 : Adding contributions ',
      &     'from all currents ',
      &     'on ',BCCHAR(IB),boundary_location(ib)
           if(istyle_cur_contr_on_S_and_N.eq.0 .or.
@@ -11196,7 +11342,8 @@ c code here is a part of code from 50000 for istyle_cur_contr_on_S_and_N.eq.1
 
       case (14)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,a,a)')
      .     'BCPOT = 14 : specified radial sheath potential ',
      1     POTPAR(IB,1),' on ',BCCHAR(IB),boundary_location(ib)
         endif
@@ -11254,12 +11401,14 @@ c code here is a part of code from 50000 for istyle_cur_contr_on_S_and_N.eq.1
           call xertst(.not.streql(pot_fn(ib),' '),
      .     'Potential profile file POT_FN not specified!')
           if (POTPAR(IB,2).gt.0.0_R8) then
-            write(*,'(a,a,a,1p,g14.7,a,a,a)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,a,a,1p,g14.7,a,a,a)')
      .       'BCPOT = 15 : potential profile from file ',
      .        trim(pot_fn(ib)),' with maximum of ',
      1        POTPAR(IB,1),' on ',BCCHAR(IB),boundary_location(ib)
           else
-            write(*,'(a,a,a,a,a)')
+            if (output_level_ornl.ge.5)
+     .       write(*,'(a,a,a,a,a)')
      .       'BCPOT = 15 : potential profile from file ',
      .        trim(pot_fn(ib)),' on ',BCCHAR(IB),boundary_location(ib)
           endif
@@ -11299,7 +11448,8 @@ c code here is a part of code from 50000 for istyle_cur_contr_on_S_and_N.eq.1
 
       case (16)
         if (new_boundary_files.and.(.not.once_bcpot)) then            !srv 05.08.22
-          write(*,'(a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,a,a)')
      .     'BCPOT = 16 : electric potential feedback by current on ',
      1      BCCHAR(IB),boundary_location(ib)
 ! add smth about #ifdef ASTRA here
@@ -11399,7 +11549,8 @@ c end of implementation
 
       case (17)
         if(ncall.eq.0) then
-          write(*,'(a,a1,a)') 'BCPOT = 17 : sheath potential '//
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,a1,a)') 'BCPOT = 17 : sheath potential '//
      1     ' (floating target) bc on ',BCCHAR(IB),boundary_location(ib)
           currentOld(ib) = potpar(ib,2)
           currentCounter(ib) = 0
@@ -11600,7 +11751,8 @@ c              fchi=0.0_R8
 
       case (21)
         if(new_boundary_files) then
-          write(*,'(a,1p,g14.7,a,g14.7,a,a,a)')
+          if (output_level_ornl.ge.5)
+     .     write(*,'(a,1p,g14.7,a,g14.7,a,a,a)')
      .     'BCPOT = 21 : fixed potential (modified by nearby ring) ',
      1     POTPAR(IB,1),' with ',POTPAR(IB,2),' on ',
      1     BCCHAR(IB),boundary_location(ib)
