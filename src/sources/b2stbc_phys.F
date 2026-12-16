@@ -2783,6 +2783,16 @@ c   (ionising_core option)
 
 * -- BOUNDARY CONDITIONS FOR PARALLEL MOMENTUM EQUATIONS --
 
+*       Preserve gradient coefficients only for additive BCs. BCMOM=13
+*       adds a sheath source or overwrites with a gradient source.
+        if (switch%b2stbc_mom_grad_implicit.eq.1.and.
+     &      bcmom(is,ib).ne.0.and.bcmom(is,ib).ne.13) then
+          do ibc = 1, mpg%bcCvP(ib,2)
+            iCv = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,1)
+            srw%b2stbc_mom_grad(iCv,:,is) = 0.0_R8
+          enddo
+        endif
+
         select case (BCMOM(IS,IB))
         case (0)
           continue
@@ -2830,6 +2840,8 @@ c   (ionising_core option)
      .          mpg%bcFcOr(mpg%bcCvP(ib,1)+ibc-1) + pl%ua(iCv2,is))
             srw%smo0(iCv1,1,is)=
      .        -VBIG*am(is)*pl%na(iCv1,is)*geo%fcS(iFc)*geo%fcHz(iFc)
+            if (switch%b2stbc_mom_grad_implicit.eq.1)
+     &        call store_mom_grad_bc(ib,ibc,is,iCv1,iCv2,iFc,t2-t1)
           enddo
 
 * -- BCMOM=3 -- SHEATH CONDITIONS, MACH NUMBER AS INPUT
@@ -3233,6 +3245,8 @@ cwdk      radial direction at N/S - unchanged for aligned grids)
      .          mpg%bcFcOr(mpg%bcCvP(ib,1)+ibc-1) + pl%ua(iCv2,is))
               srw%smo0(iCv1,1,is)=
      .         -VBIG*am(is)*pl%na(iCv1,is)*geo%fcS(iFc)*geo%fcHz(iFc)
+              if (switch%b2stbc_mom_grad_implicit.eq.1)
+     &          call store_mom_grad_bc(ib,ibc,is,iCv1,iCv2,iFc,t2-t1)
             else
               call csbc_is(iCv1,ib,is,csbc)                             !srv 15.02.26
               call vbc_is(ib,is,ibc,iCv2,iFc,csbc,wrks,vbnd,vbc)        !srv 15.02.26
@@ -3443,6 +3457,31 @@ cwdk      radial direction at N/S - unchanged for aligned grids)
 
       return
       end subroutine b2stbc_phys_species
+
+      subroutine store_mom_grad_bc(ib,ibc,is,iCv1,iCv2,iFc,vdelta)
+      implicit none
+      integer, intent(in) :: ib, ibc, is, iCv1, iCv2, iFc
+      real(kind=R8), intent(in) :: vdelta
+
+*     Store the BC prefactor before other sources reuse smo0. The face
+*     orientation belongs to the boundary, not to the vertex ordering.
+      call xertst(iCv1.gt.mpg%nCi.and.iCv2.le.mpg%nCi.and.
+     &  iCv2.gt.0, 'Momentum gradient BC needs guard and domain cells')
+      call xertst(mpg%cvFcP(iCv1,2).eq.1.and.
+     &  any(mpg%fcCv(iFc,:).eq.iCv1).and.
+     &  any(mpg%fcCv(iFc,:).eq.iCv2),
+     &  'Momentum gradient BC has inconsistent face connectivity')
+      srw%b2stbc_mom_grad(iCv1,0,is) = -srw%smo0(iCv1,1,is)
+      srw%b2stbc_mom_grad(iCv1,1,is) =
+     &  srw%b2stbc_mom_grad(iCv1,0,is)*cor9*geo%fcQgam(iFc,1)*
+     &  (geo%fcHc(iFc,1)+geo%fcHc(iFc,2))/geo%fcHt(iFc)*
+     &  mpg%bcFcOr(mpg%bcCvP(ib,1)+ibc-1)
+*     Reference velocities identify the lagged part of the BC source.
+*     b2usmr refreshes only that part at each momentum evaluation.
+      srw%b2stbc_mom_grad(iCv1,2,is) = pl%ua(iCv2,is)
+      srw%b2stbc_mom_grad(iCv1,3,is) = vdelta
+
+      end subroutine store_mom_grad_bc
 
       subroutine b2stbc_phys_ene(ib)
       implicit none

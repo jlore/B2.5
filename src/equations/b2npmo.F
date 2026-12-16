@@ -155,7 +155,7 @@
       external
      &  b2xvsg, b2xpne, b2xprz, b2xpro, b2xppr, b2xppz,
      &  b2xppb, b2nxdu, b2nxdv, b2nxfx, b2nxfc, b2nxst,
-     &  b2sigp, b2siav, b2sicf, b2nxcm, b2urmo, b2usmo
+     &  b2sigp, b2siav, b2sicf, b2nxcm, b2urmo, b2usmo, b2usmr
 
 *-----------------------------------------------------------------------
 *.computation
@@ -511,6 +511,9 @@ c time-dependent treatment
      &   dv%fchanml_a(:,:,is), smban)
 *    ..compute total parallel momentum source
        call b2scopy (nCv*4, sr%smo(:,:,is), 1, smb, 1)
+       if (switch%b2stbc_mom_grad_implicit.eq.1)
+     &   call b2usmr(nCv,nVx,geo,mpg,pl%ua(:,is),
+     &     srw%b2stbc_mom_grad(:,:,is),smb)
        call b2saxpy (nCv*4, 1.0_R8, sr%smq(:,:,is), 1, smb, 1)
        srw%b2npmo_smaf(:,:,is)=smbch(:,:)+smbtf(:,:)                    !srv 11.09.09 {
        call b2saxpy (nCv*4, 1.0_R8, smbch, 1, smb, 1)
@@ -696,7 +699,7 @@ c    ..compare matrices
          rob1 = rob !csc to avoid aliasing in Tapenade
          call b2usmo (nCv, nFc, nVx, switch, geo, mpg, mpg%nnreg(0),
      &    b2npmo_solvedum, itcnt, rxg_npmo, rob, rob1, pb,
-     &    pb1, pl%ua(:,is), smb,
+     &    pb1, pl%ua(:,is), smb, srw%b2stbc_mom_grad(:,0:1,is),
      &    flcb, cvcb, dv%resmo(:,is), ctcfb, dv%corua(:,is),
      &    dv%pcca(:,:,is), aa, wrk1, 'b2usmo_'//chns)
 *        Rhie-Chow coefficient without the pseudo-time term. b2usmo
@@ -735,6 +738,9 @@ csw 21feb2014 and do this only for the solved species, i.e. added next branch
      &   .and.any(solvemt(0:mpg%nnreg(0))))) then !srv 22.05.18 resmt is non-zero when all equations are solved
 !     &   .and.all(solvemt(0:mpg%nnreg(0)))).or.get_residuals.eq.1) then !srv 22.05.18
         call b2scopy (nCv*4, sr%smo(:,:,is), 1, smb, 1)
+        if (switch%b2stbc_mom_grad_implicit.eq.1)
+     &    call b2usmr(nCv,nVx,geo,mpg,pl%ua(:,is),
+     &      srw%b2stbc_mom_grad(:,:,is),smb)
         if(switch%b2sigp_style.eq.2) then                               !srv 13.01.17 {
 *       (in this case thermal force and the friction are taken into account)
          call b2saxpy (nCv*4, 1.0_R8, smbtf, 1, smb, 1)                 !srv 08.10.14
@@ -787,7 +793,8 @@ c     ..compare 9-pt stencil matrix
 *     ..compute correction
         call b2usmo (nCv, nFc, nVx, switch, geo, mpg, mpg%nnreg(0),
      &    solvemt, itcnt, rxg_npmo, ro, rz, pr, pz, wrk0,
-     &    smt, flct, cvct,
+     &    smt, sum(srw%b2stbc_mom_grad(:,0:1,switch%nsmin:
+     &                              switch%nsmax-1),dim=3), flct, cvct,
      &    dv%resmt, ctcft, dv%corut, dv%pccm, aa, wrk1, 'b2usmo_total')
 *       The total momentum diagonal contains the mass-density-weighted
 *       sum of the species pseudo-time terms. Remove that sum for a

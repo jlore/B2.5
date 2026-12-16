@@ -1282,6 +1282,18 @@
 *     source for species (is) integrated over the (iCv) cell; here
 *       roxa(iCv,is) = am(is)*mp*na(iCv,is) .
 *
+*     b2stbc_mom_grad - (1:nCv,0:3,0:ns-1) real*8 array.
+*     Data kept from the last evaluation of the velocity gradient
+*     boundary condition of species (is), for use when
+*     b2stbc_mom_grad_implicit = 1. The boundary source in the guard
+*     cell (iCv) is
+*       K*(G+ui-a*(v2-v1)-ug) ,
+*     where ug and ui are the velocities in the guard cell and in the
+*     adjacent cell, and v1 and v2 those at the two vertices of the
+*     boundary face. b2stbc_mom_grad(iCv,0:3,is) holds K, K*a, ui and
+*     v2-v1 as they were at that evaluation. It is zero in all other
+*     cells and is not written to the restart files.
+*
 *     she - (1:nCv,0:3) real*8 array.
 *     For (iCv) in (1:nCv), she(iCv,0:3) are the coefficients
 *     in the expression

@@ -634,6 +634,7 @@ c b2stbc
       real (kind=R8) :: ndes_sol
       real (kind=R8) :: nesepm_overshoot
       real (kind=R8) :: b2stbc_cor9
+      integer :: b2stbc_mom_grad_implicit
       real (kind=R8) :: stab_coeff_sheath_te
       real (kind=R8) :: stab_coeff_sheath_ti
       real (kind=R8) :: bcpot11_epsr                                     !srv 15.02.26
@@ -1333,6 +1334,7 @@ c b2stbc_phys
       s % nesepm_overshoot = 0.0_R8
       s % ndes_sol = 0.0_R8
       s % b2stbc_cor9 = 0.0_R8
+      s % b2stbc_mom_grad_implicit = 0
       s % stab_coeff_sheath_te = 0.0_R8
       s % stab_coeff_sheath_ti = 0.0_R8
       s % bcpot11_epsr = 1.0e-4_R8           !srv 15.02.26
@@ -2142,6 +2144,11 @@ c b2stbc
       call ipgetr ('b2stbc_ndes_sol', s % ndes_sol)
       call ipgetr ('b2stbc_nesepm_overshoot', s % nesepm_overshoot)
       call ipgetr ('b2stbc_BC2_cor9', s % b2stbc_cor9)
+      call ipgeti ('b2stbc_mom_grad_implicit',
+     &             s % b2stbc_mom_grad_implicit)
+      call xertst (s%b2stbc_mom_grad_implicit.eq.0.or.
+     &             s%b2stbc_mom_grad_implicit.eq.1,
+     &             'b2stbc_mom_grad_implicit must be 0 or 1')
       call ipgetr ('b2stbc_stab_coeff_sheath_te',
      &                                s % stab_coeff_sheath_te)
       call ipgetr ('b2stbc_stab_coeff_sheath_ti',

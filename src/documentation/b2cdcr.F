@@ -610,6 +610,20 @@
 *
 *     B2USHT computes a correction to the fields te and ti.
 *
+*     B2USMG adds to the parallel momentum matrix the dependence of
+*     the velocity gradient boundary condition on the velocities in
+*     the adjacent cell and at the vertices of the boundary face.
+*
+*     B2MOD_MOM_SCALE divides each row of the parallel momentum system
+*     by its largest entry and checks the accuracy of the solution.
+*
+*     B2USMR updates the source of the velocity gradient boundary
+*     condition to the current velocities.
+*
+*     B2USMI passes the velocity changes made by the continuity and
+*     heat equation updates on to the guard cells that have a
+*     velocity gradient boundary condition.
+*
 *     B2USMO Computes a correction towards the solution of the
 *     parallel momentum balance equation for one atomic species.
 *

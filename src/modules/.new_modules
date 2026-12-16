@@ -11,3 +11,7 @@ Added b2mod_chord_interp for interpolation of fields onto arbitrary (R,Z) and al
 Added b2mod_chord_interp_tri for interpolation of Eirene triangle quantities onto chords
 Added b2mod_chords and cdfchord producing the chord output file b2chords.nc
 Added b2mod_umfpack as new optional matrix solver
+Added b2usmg for the implicit momentum gradient boundary matrix
+Added b2mod_mom_scale for normalized momentum correction solves
+Added b2usmr for the implicit momentum boundary source refresh
+Added b2usmi for gradient-compatible pressure velocity increments

@@ -3,8 +3,11 @@
 
       subroutine b2usmo (nCv, nFc, nVx, switch, geo, mpg,
      &  nregionv, solvereg, itcnt, rxg, rob, rzb, pb, pz, ub,            !srv 09.01.01
-     &  smb, flcb, cvsb, resmb, ctcfb, corub, pccb, aa, aad0, name)      !srv 06.04.07
+     &  smb, bcgrad, flcb, cvsb, resmb, ctcfb,
+     &  corub, pccb, aa, aad0, name)
       use b2mod_growth_guard, only : growth_diagonal
+      use b2mod_mom_scale, only : scale_momentum_system,
+     &  momentum_backward_error
       use b2mod_types
       use b2mod_switches
       use b2us_geo
@@ -26,6 +29,7 @@
      *  rxg, rob(nCv), rzb(nCv), pb(nCv), pz(nCv),
      &  ub(nCv), smb(nCv,0:3), flcb(nFc,0:1), cvsb(nFc,0:1),
      &  resmb(nCv), ctcfb(nCv)                                           !srv 06.04.07
+      real (kind=R8), intent(in) :: bcgrad(nCv,0:1)
       logical solvereg(0:nregionv)
 *   ..output arguments (unspecified on entry)
       real (kind=R8) ::
@@ -58,9 +62,13 @@
      *  t11, t22, wrk(nCv)
       character*2 charnv
       logical lnonzero
+      real(kind=R8), allocatable :: asolve(:), rsolve(:), rscale(:)
+      real(kind=R8) :: backward_error
+      real(kind=R8), parameter :: solve_tolerance=1.0e-10_R8
 *   ..procedures
       external xertst, ipgetr, sfill
       external b2xvsg, b2ux5p, intfaceh, intfacev
+      external b2usmg
 *   ..initialisation
 
 *-----------------------------------------------------------------------
@@ -225,6 +233,10 @@
         aa(mpg%cvNvP(iCv,1)) = aa(mpg%cvNvP(iCv,1)) -
      &    min(0.0_R8,ctcfb(iCv))
       enddo
+*   ..boundary Jacobian for the velocity correction only. Keep pccb
+*     and aad0 independent of this additional implicit coupling.
+      if (switch%b2stbc_mom_grad_implicit.eq.1)
+     &  call b2usmg(nCv,nregionv,geo,mpg,solvereg,bcgrad,aa)
 ! $AD II-LOOP
       do iCv = 1, nCv
         lnonzero=.false.
@@ -252,8 +264,29 @@ c the momentum source; both signs of the acceleration are damped
      &      switch%growth_mach,2,iCv)
         enddo
       endif
-      call b2uxus (nCv, mpg, aa, itcnt, resmb, corub, name,              !srv 18.03.10
+      if (switch%b2stbc_mom_grad_implicit.eq.1) then
+*       Normalize the solve only. Keep the physical residual, matrix
+*       diagnostics and precomputed pressure coefficients unscaled.
+        allocate(asolve(mpg%nCmxNv),rsolve(nCv),rscale(nCv))
+        call scale_momentum_system(nCv,mpg,aa,resmb,
+     &    asolve,rsolve,rscale)
+        call b2uxus(nCv,mpg,asolve,itcnt,rsolve,corub,name,
+     &    switch%b2uxus_style)
+*       The solver may use its RHS as workspace. Check against the
+*       original RHS before any relaxation or velocity restriction.
+        backward_error=momentum_backward_error(nCv,mpg,asolve,
+     &    resmb/rscale,corub)
+        deallocate(asolve,rsolve,rscale)
+        if (switch%b2usmo_iout.ne.0.or.
+     &      backward_error.gt.solve_tolerance)
+     &    write(*,'(a,a,es13.5)')
+     &    'b2usmo normalized backward error ',name,backward_error
+        call xertst(backward_error.le.solve_tolerance,
+     &    'Inaccurate scaled momentum solve: '//trim(name))
+      else
+        call b2uxus (nCv, mpg, aa, itcnt, resmb, corub, name,            !srv 18.03.10
      .             switch%b2uxus_style)
+      endif
 
       if (switch%b2usmo_iout.ne.0) then                                  !srv 17.06.02 {
         if (in_parallel()) then

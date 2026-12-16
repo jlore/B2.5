@@ -41,6 +41,7 @@
      &          ncall_b2ttia, firstgmid
 #endif
       use b2mod_subsys
+      use b2mod_openmp, only : in_parallel
       implicit none
 *   ..input arguments (unchanged on exit)
       integer nCv, nFc, nVx, ns, itcnt, ismain                           !srv 05.07.17
@@ -100,9 +101,11 @@
      6 skt_prod(nCv), skt_diss(nCv)
       character chns*3                                                   !srv 17.07.05
       logical :: warning_i, warning_e, warning_n, warning_kt, warning_zt
+      real(kind=R8), allocatable :: ua_before(:,:)
 *   ..procedures
       intrinsic sqrt
       external xertst, ipgetr, b2saxpy
+      external b2usmi
       external b2xvsg, b2ursd, b2usht, b2upht                            !srv 02.01.07
 *   ..initialisation
 
@@ -594,12 +597,30 @@ c residuals for separate neutral energy equation
      &  dv%reszt, dv%cortt, dv%corte,
      &  dv%corti, dv%cortn, dv%corkt, dv%corzt, wrkf, wrkc, aa)
 *   ..apply correction
+        if (switch%b2stbc_mom_grad_implicit.eq.1.and.solving(1)) then
+          allocate(ua_before(nCv,0:ns-1))
+          ua_before=pl%ua
+        endif
         call b2upht (nCv, nFc, nVx, ns, switch, geo, mpg,
      &  solving(3), solving(1), solvereg, solvireg, solvnreg, solvtreg,  !srv 22.05.18
      &  solvpreg, solvmreg, solvkreg, solvzreg, rxf,
      &  dv%cortt, dv%corte, dv%corti, dv%cortn, dv%corkt, dv%corzt,
      &  dv%pccm(1:nCv,0), pl%na, pl%ua, pl%te, pl%ti, pl%tn, pl%kt,
      &  pl%zt, pl%po, dv%ne, dv%ni)
+*       The heat-induced pressure correction also changes velocity.
+        if (allocated(ua_before)) then
+          do is=0,ns-1
+            if (switch%b2npht_iout.eq.1.and..not.in_parallel()) then
+              write(chns,'(i3.3)') is
+              call my_out_us(70,nCv,0,pl%ua(1,is),
+     &          'b2npht_ua_before_bc'//chns)
+            endif
+            call b2usmi(nCv,mpg%nnreg(0),geo,mpg,solvmreg(is,:),
+     &        srw%b2stbc_mom_grad(:,0:1,is),ua_before(:,is),
+     &        pl%ua(:,is))
+          enddo
+          deallocate(ua_before)
+        endif
       endif
 *   ..set error parameter and return
 *     (at present all errors cause an abort through xerrab)

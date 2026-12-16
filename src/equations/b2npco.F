@@ -3,7 +3,7 @@
 
       subroutine b2npco (nCv, nFc, nVx, nregionv, solving,               !srv 22.05.18
      &  solvcreg, ua_solve, solvmreg, itcnt, isb, rxf, dtim, switch,
-     &  geo, mpg, pl, dv, sr, psnl)
+     &  geo, mpg, pl, dv, sr, srw, psnl)
       use b2mod_types
       use b2mod_b2cmpa
       use b2mod_switches
@@ -41,6 +41,7 @@
       type (geometry), intent (in) :: geo
       type (mapping), intent (in) :: mpg
       type (B2Source), intent (inout) :: sr
+      type (B2SourceWork), intent (in) :: srw
       type (B2PlasmaSnapshot), intent (inout) :: psnl
       real (kind=R8) ::
      *  rxf, dtim
@@ -81,9 +82,10 @@
      *   aa(mpg%nCmxNv), wrk0(nCv)
       logical warning
       integer :: iCv
+      real(kind=R8), allocatable :: ua_before(:)
 *   ..procedures
       external xertst, ipgetr
-      external b2xvsg, b2ursc, b2usco, b2upco
+      external b2xvsg, b2ursc, b2usco, b2upco, b2usmi
 *   ..initialisation
 
 *-----------------------------------------------------------------------
@@ -228,10 +230,23 @@ cdjm Jan2017 update particle source components for balance
      &   sr%sna(:,1,isb), dv%flob(:,:,isb), dv%conb(:,:,:,isb),
      &   dv%resco(:,isb), dv%corpa(:,isb), aa, 'b2usco_'//chns)
 *   ..apply correction
+        if (switch%b2stbc_mom_grad_implicit.eq.1.and.ua_solve) then
+          allocate(ua_before(nCv))
+          ua_before=pl%ua(:,isb)
+        endif
         call b2upco (nCv, nFc, nVx, geo, mpg, switch, nregionv,
      &   ua_solve, solvmreg, rxf, switch%b2npco_pcm0, dv%corpa(:,isb),
      &   dv%pcca(:,0,isb),
      &   dv%pa(:,isb), pl%na(:,isb), pl%ua(:,isb), isb, psnl)
+*       The pressure correction must preserve the momentum gradient BC.
+        if (allocated(ua_before)) then
+          if (switch%b2npco_iout.ne.0.and..not.in_parallel())
+     &      call my_out_us(70,nCv,0,pl%ua(1,isb),
+     &        'b2npco_ua_before_bc'//chns)
+          call b2usmi(nCv,nregionv,geo,mpg,solvmreg,
+     &      srw%b2stbc_mom_grad(:,0:1,isb),ua_before,pl%ua(:,isb))
+          deallocate(ua_before)
+        endif
       endif                                                              !srv 22.05.18
 
 *    ..compute time derivative

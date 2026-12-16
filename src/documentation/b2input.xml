@@ -4889,6 +4889,21 @@
 				</description>
 			</switch>
 			<switch>
+				<name>b2stbc_mom_grad_implicit</name>
+				<default>0</default>
+				<type>integer</type>
+				<description>
+					Selects how the gradient boundary condition for the parallel velocity (BCMOM=2, and the low-grazing-angle branch of BCMOM=13) enters the momentum solve. Wide-grid version only.
+					0: the velocities in the adjacent cell and at the vertices of the boundary face are those of the last evaluation of the boundary conditions (lagged).
+					1: these velocities are updated at every momentum solve and their derivatives are included in the momentum matrix, so that the boundary condition is solved together with the momentum equation. The velocity changes made by the continuity and heat equation updates are also passed on to the guard cells, so that these updates no longer disturb the boundary condition.
+					With option 1, each row of the momentum system is divided by its largest entry before the solve, because the solver otherwise returns wrong corrections in the presence of the large boundary penalty. The run stops if this solve is inaccurate (componentwise backward error above 1e-10) or if the iteration for the guard cell velocities does not converge (residual above 1e-12 after 200 sweeps).
+					The density, the geometry and the imposed gradient are still those of the last evaluation of the boundary conditions. The sheath branch of BCMOM=13 and the boundary conditions of the other equations are not changed.
+					Use b2stbc_BC2_cor9=1.0 with this option to obtain the correct normal gradient on skewed cells.
+					When b2npco_iout or b2npht_iout is set, the velocity before the guard cell update is written as ua_before_bc.
+					This option is experimental.
+				</description>
+			</switch>
+			<switch>
 				<name>b2stbc_fix_fch_in_fhe_sheath</name>
 				<default>2</default>
 				<type>integer</type>

@@ -157,6 +157,7 @@
         case ('all')
           call sfill (nCv*2*ns, 0.0_R8, srw%sna0, 1)
           call sfill (nCv*4*ns, 0.0_R8, srw%smo0, 1)
+          srw%b2stbc_mom_grad = 0.0_R8
           call sfill (nCv*2, 0.0_R8, srw%sne0, 1)
           call sfill (nCv*4, 0.0_R8, srw%she0, 1)
           call sfill (nCv*4, 0.0_R8, srw%shi0, 1)
@@ -167,6 +168,7 @@
         case ('spc')
           call sfill (nCv*2*ns, 0.0_R8, srw%sna0, 1)
           call sfill (nCv*4*ns, 0.0_R8, srw%smo0, 1)
+          srw%b2stbc_mom_grad = 0.0_R8
           call sfill (nCv*2, 0.0_R8, srw%sne0, 1)
         case ('ene')
           call sfill (nCv*4, 0.0_R8, srw%she0, 1)

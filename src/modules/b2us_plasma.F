@@ -222,6 +222,9 @@
      .            b2stbc_shn, b2stbc_skt, b2stbc_szt
         real(R8), dimension(:,:), allocatable ::
      .            b2stbc_smo, b2stbc_sna
+!       Momentum gradient BC: K, K*a, reference ui and v2-v1 for
+!       R=K*(G+ui-a*(v2-v1)-ug), kept until the next species BC call.
+        real(R8), dimension(:,:,:), allocatable :: b2stbc_mom_grad
         real(R8), dimension(:), allocatable ::
      .            b2stbm_sch, b2stbm_she, b2stbm_shi, b2stbm_sne
         real(R8), dimension(:,:), allocatable ::
@@ -1786,6 +1789,8 @@
       type(B2SourceWork), intent(inout) :: srw
 
       if (allocated(srw % sch0)) return
+      allocate( srw % b2stbc_mom_grad( nCv, 0:3, 0:ns-1 ) )
+      srw % b2stbc_mom_grad = 0.0_R8
 #ifndef LEGACYCOMP
       allocate( srw % sch0( nCv, 0:3 ), SOURCE=0._R8 )
       allocate( srw % she0( nCv, 0:3 ), SOURCE=0._R8 )
@@ -2036,6 +2041,7 @@
 
       if (.not.allocated(srw % sch0)) return
 
+      deallocate( srw % b2stbc_mom_grad )
       deallocate( srw % sch0 )
       deallocate( srw % she0 )
       deallocate( srw % shi0 )

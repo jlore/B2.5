@@ -413,7 +413,7 @@ c b2npmo with rxf = 0 and recompute fluxes.
         call b2npco (nCv, nFc, nVx, mpg%nnreg(0),                        !srv 22.05.18
      &      b2news_solving(2), solvedum, b2news_solving(1), solvedm2,
      &      ncall_b2news_, is, rxf0, dtim, switch, geo, mpg,
-     &      st%pl, st%dv, st%sr, st%psnl)
+     &      st%pl, st%dv, st%sr, st%srw, st%psnl)
         last_solve_9(0:mpg%nnreg(0))=solveco(is,0:mpg%nnreg(0))
 
         do iCv = 1, nCv
@@ -820,7 +820,7 @@ c   recompute particle fluxes
           call b2npco (nCv, nFc, nVx, mpg%nnreg(0),                     !srv 22.05.18
      &      b2news_solving(2), solvedum, b2news_solving(1), solvedm2,
      &      ncall_b2news_, is, rxf0, dtim, switch, geo, mpg,
-     &      st%pl, st%dv, st%sr, st%psnl)
+     &      st%pl, st%dv, st%sr, st%srw, st%psnl)
           last_solve_9(0:mpg%nnreg(0))=solveco(is,0:mpg%nnreg(0))
         enddo
 *    ..compute electron drift velocities
