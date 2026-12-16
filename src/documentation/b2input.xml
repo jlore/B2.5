@@ -5266,6 +5266,7 @@
 					This term includes the bremsstrahlung.
 					The '0' option only contains the bremsstrahlung for the is--&gt;is-1 process.
 					The correction is only applied for isonuclear sequences with nuclear charge up to zmax_recomb, inclusive.
+					Do not change fix_recomb from 0 in runs coupled to Eirene: Eirene handles the recombination to a neutral and its electron energy source already holds the recombination radiation, so that radiation would be counted twice. With fix_recomb.eq.0 the cooling rate of a fully stripped ion holds the bremsstrahlung only, which is what a coupled run needs.
 					Use of this option is still experimental!
 				</description>
 				<switch>
