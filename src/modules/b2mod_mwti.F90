@@ -4021,9 +4021,12 @@ contains
     integer, allocatable :: unique_fs(:)
 
     sep_fs = 0
-    if (mpg%iFssep.ne.0 .or. mpg%iFssep2.ne.0) then
-      sep_fs(1) = mpg%iFssep
-      sep_fs(2) = mpg%iFssep2
+    if (any(mpg%iFssep.ne.0)) then
+      ! second entry: the other label of the active separatrix if it has
+      ! one, otherwise the separatrix of the inactive X-point
+      sep_fs(1) = mpg%iFssep(1,1)
+      sep_fs(2) = mpg%iFssep(1,2)
+      if (sep_fs(2).eq.0) sep_fs(2) = mpg%iFssep(2,1)
       return
     endif
     if (.not.allocated(mpg%XptFsID)) return

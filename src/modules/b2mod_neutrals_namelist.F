@@ -416,7 +416,7 @@ c*** (0 if j is a core surface)
 #endif
 #else
       call xertst (nsd.le.DEF_NSD, 'faulty parameter nsd')
-      write (*,*) ' natm_id,natmid ',natm_in, natmid
+      write (*,*) ' natm_in,natmid ',natm_in, natmid
       call xertst (natm_in.le.NATMID, 'faulty parameter natm_in')
       call xertst (nmol_in.le.NMOLID, 'faulty parameter nmol_in')
       call xertst (nion_in.le.NIONID, 'faulty parameter nion_in')
