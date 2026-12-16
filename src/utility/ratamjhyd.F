@@ -139,7 +139,8 @@
 *     line radiation rate coefficient at electron temperature rtt(i)
 *     and electron density rtn(j) for processes starting from charge
 *     state k. rtrd has dimension eV*m**3/s.
-*     This subroutine will leave rtrd(,,0) unchanged.
+*     This subroutine will leave rtrd(,,0) unchanged and will override
+*     rtrd(,,nz) with the recombination radiation.
 *
 *     rtbr - (0:nt,0:nn,0:nz) real*8 array, input/output.
 *     For (i,j,k) in (0:nt,0:nn,0:nz), rtbr(i,j,k) specifies the
@@ -229,12 +230,17 @@ c     logarithmic representation. Instead, one should add the potential energy c
         call xertst(minval(rtqr(:,:,nz)).ge.0.0_R8,
      1   'Negative rates present, try turning on b2ardr_fix_recomb')
       end if
+c     The recombination radiation is reported with the line radiation,
+c     as in ratadas.
+      rtrd(:,:,nz) = rates
 
-c     Add Bremsstrahlung
+c     Bremsstrahlung is the only loss left in rtqa(,,nz): the
+c     recombination loss is in rtqr. The value from the preceding
+c     comprehensive package is overridden, not added to.
       do i = 0,nt
         do j = 0,nn
           rtbr(i,j,nz) = bremsf * sqrt(rtt(i))
-          rtqa(i,j,nz) = rtqa(i,j,nz) + bremsf * sqrt(rtt(i))
+          rtqa(i,j,nz) = rtbr(i,j,nz)
         enddo
       enddo
 
@@ -290,6 +296,7 @@ c     Add Bremsstrahlung
      1            'Negative rates present, try turning on ' //
      2            'b2ardr_fix_recomb')
               end if
+              rtrd(:,:,nz) = rates
             else
               call xerrab('Not allowed combination of H.10 and CRC')
             endif
