@@ -175,6 +175,9 @@
       subroutine b2mn_init ()
       implicit none
       integer idum(0:9)
+#if ( defined(B25_EIRENE) && defined(USE_MPI) )
+      external eirene_couple_init_output
+#endif
 
 *   ..program start-up calls
 #ifdef USE_MPI
@@ -186,6 +189,8 @@ csw 28feb2011 mpi
 #ifdef B25_EIRENE
         my_pe=rank_mpi
         iunout=7+ifoff
+*       Preprocessing writes to the worker output stream.
+        call eirene_couple_init_output
         call eirene_find_param(0)
         do
           call mpi_bcast(ltrigger,1,MPI_LOGICAL,0,
