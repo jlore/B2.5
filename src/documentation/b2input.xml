@@ -6471,6 +6471,7 @@
 					This term includes the bremsstrahlung.
 					For ADAS, the '0' option only contains the bremsstrahlung for the is--&gt;is-1 process.
 					The correction is only applied for isonuclear sequences with nuclear charge up to zmax_recomb, inclusive.
+					The recombination radiation is kept apart from the other electron cooling (rtlqr in b2frates), so that it is switched off together with the recombination rate for a species whose recombination is handled by Eirene.
 					Use of this option is still experimental!
 				</description>
 				<switch>

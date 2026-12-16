@@ -1,6 +1,7 @@
 c     -------------------------------------------------------------------------
 c     subroutine ratadas(nput,nc,rtt,rtnt,rtn,rtnn,
-c                        rtsa,rtra,rtqa,rtcx,rtrd,rtbr,rtzz,rtz2,rtpt,rtpi,
+c                        rtsa,rtra,rtqa,rtqr,rtcx,rtrd,rtbr,
+c                        rtzz,rtz2,rtpt,rtpi,
 c                        iyear,fix_recomb,zmax_recomb,ncnct,izpmin,izpmax)
 c     -------------------------------------------------------------------------
 c     INPUT: integer nput:     unit number for b2ar.prt output
@@ -15,6 +16,10 @@ c     OUTPUT: real*8 rtsa(0:rtnt,0:rtnn,0:nc): ionisation r.c. in m**3/s
 c             real (kind=R8) :: rtra(0:rtnt,0:rtnn,0:nc): recombination r.c. in m**3/s
 c             real (kind=R8) :: rtqa(0:rtnt,0:rtnn,0:nc): electron heat loss r.c.
 c                                            in eV*m**3/s
+c             real (kind=R8) :: rtqr(0:rtnt,0:rtnn,0:nc): electron heat loss r.c.
+c                                            from the recombination
+c                                            radiation, in eV*m**3/s. It
+c                                            is not part of rtqa.
 c             real (kind=R8) :: rtcx(0:rtnt,0:rtnn,0:nc): charge exchange r.c. in m**3/s
 c             real (kind=R8) :: rtrd(0:rtnt,0:rtnn,0:nc): line radiation r.c.
 c                                            in eV*m**3/s
@@ -38,7 +43,7 @@ c     970826 bhs
 c     -------------------------------------------------------------------------
 
       subroutine ratadas(nput,nc,rtt,rtnt,rtn,rtnn,
-     &                   rtsa,rtra,rtqa,rtcx,rtrd,rtbr,
+     &                   rtsa,rtra,rtqa,rtqr,rtcx,rtrd,rtbr,
      &                   rtzz,rtz2,rtpt,rtpi,
      &                   iyear,fix_recomb,zmax_recomb,
      &                   ncnct,izpmin,izpmax)
@@ -66,6 +71,8 @@ c     OUTPUT:
      *   rtra(0:rtnt,0:rtnn,0:nc)
       real (kind=R8) ::
      *   rtqa(0:rtnt,0:rtnn,0:nc)
+      real (kind=R8) ::
+     *   rtqr(0:rtnt,0:rtnn,0:nc)
       real (kind=R8) ::
      *   rtcx(0:rtnt,0:rtnn,0:nc)
       real (kind=R8) ::
@@ -192,6 +199,7 @@ c     ionisation potentials
       rtsa=0.0_R8
       rtra=0.0_R8
       rtqa=0.0_R8
+      rtqr=0.0_R8
       rtcx=0.0_R8
       rtrd=0.0_R8
       rtbr=0.0_R8
@@ -1069,6 +1077,11 @@ c     filling rtqa(electron heat loss), rtrd(line radiation) and rtbr(bremsstrah
                   rtbr(cT,cD,ic)=rtqa(cT,cD,ic)
                   rtrd(cT,cD,ic)=0.0_R8
                 endif
+c the recombination radiation goes to rtqr, not to rtqa, so that it is
+c switched off with rtra when Eirene handles the recombination; only the
+c bremsstrahlung stays in rtqa
+                rtqr(cT,cD,ic)=rtrd(cT,cD,ic)
+                rtqa(cT,cD,ic)=rtbr(cT,cD,ic)
 c there should also be an electron heating term corresponding to
 c ip(ic-1)*rtra(cT,cD,ic) but this could make the cooling rate negative and
 c so is included explicitly in b2stel if fix_recomb is nonzero

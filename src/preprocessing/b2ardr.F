@@ -504,7 +504,7 @@
          if (am1.ne.0.0_R8) cycle
          if (nint(zn(k)).eq.nz(inuc)) am1 = am(k)
        end do
-*    ..rtqr is set only by ratamjhyd, for the hydrogenic species
+*    ..rtqr is set only by ratadas and ratamjhyd
        rtqr = 0.0_R8
 *    ..compute table
        if (streql(flag,'adpak')) then
@@ -539,7 +539,8 @@
         rtns = rtns + izhi(inuc) - izlo(inuc) + 1
        else if (streql(flag,'adas')) then
         call ratadas (nout(0), nz(inuc), rtt, rtnt, rtn, rtnn,
-     &    rtsa, rtra, rtqa, rtcx, rtrd, rtbr, rtzz, rtz2, rtpt, rtpi,
+     &    rtsa, rtra, rtqa, rtqr, rtcx, rtrd, rtbr,
+     &    rtzz, rtz2, rtpt, rtpi,
      &    iyear(inuc), fix_recomb, zmax_recomb,
      &    npart(inuc), izpmin(0:nz(inuc)), izpmax(0:nz(inuc)))
 cxpb  We must account for the case when the user does not want all bundles
@@ -608,7 +609,6 @@ cxpb  We must account for the case when the user does not want all bundles
          rewind (ninp(2))
          call ratwei (ninp(2), nz(inuc), rtt, rtnt, rtn, rtnn,
      &    rtsa, rtra, rtqa, rtcx, rtrd, rtbr)
-         rtqr = 0.0_R8
 c****************************************************************************
 c****     New option to use Amjuel-Hydhel for H neutrals         ************
 c****************************************************************************
@@ -735,7 +735,7 @@ c****************************************************************************
            enddo
          endif                                !srv 02.07.12 }
        endif
-*      (tail is insignificant for rtra and rtcx)
+*      (tail is insignificant for rtra, rtqr and rtcx)
 *    ..display table
        call ratprt (nout(0), nz(inuc), npart(inuc), 
      &   nidis, idis, njdis, jdis,
