@@ -189,7 +189,7 @@ csw 28feb2011 mpi
 #ifdef B25_EIRENE
         my_pe=rank_mpi
         iunout=7+ifoff
-*       Preprocessing writes to the worker output stream.
+*   ..open output.XXXX on iunout before Eirene writes anything to it
         call eirene_couple_init_output
         call eirene_find_param(0)
         do
