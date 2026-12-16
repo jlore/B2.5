@@ -502,8 +502,12 @@ c accounted for)
      &           (1.0_R8+rf0)*t0/(dv%ne(iCv)*pl%te(iCv))
 *         ..line radiation and bremsstrahlung as rqrad and rqbrm below,
 *           rqr to recombination, the rest is ionisation
-            tpart(1) = switch%b2stel_phm0*
-     &         rtw%rrd(iCv,is)*geo%cvVol(iCv)*dv%ne(iCv)*
+*         ..rrd may also hold recombination radiation that is cooled
+*           through rqr or in Eirene, not through rqa: limit the line
+*           radiation part to what rqa holds besides bremsstrahlung
+            tpart(1) = switch%b2stel_phm0*min(rtw%rrd(iCv,is),
+     &         max(0.0_R8,rtw%rqa(iCv,is)-rtw%rbr(iCv,is)))*
+     &         geo%cvVol(iCv)*dv%ne(iCv)*
      &         pl%na(iCv,is)*rescal_is
             tpart(2) = switch%b2stel_phm0*
      &         rtw%rbr(iCv,is)*geo%cvVol(iCv)*dv%ne(iCv)*
