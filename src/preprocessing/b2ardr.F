@@ -504,6 +504,8 @@
          if (am1.ne.0.0_R8) cycle
          if (nint(zn(k)).eq.nz(inuc)) am1 = am(k)
        end do
+*    ..rtqr is set only by ratamjhyd, for the hydrogenic species
+       rtqr = 0.0_R8
 *    ..compute table
        if (streql(flag,'adpak')) then
         fix_recomb = 0  ! must be set to zero as ADPAK rates are incompatible
