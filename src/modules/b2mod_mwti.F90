@@ -73,6 +73,7 @@ contains
     use eirmod_cestim, only : pdena, pdenm, edena, edenm, & ! IGNORE
       lpdena, lpdenm, ledena, ledenm
     use eirmod_comusr, only : natmi, nmoli, nioni ! IGNORE
+    use eirmod_comsou, only : nstrai_eir => nstrai ! IGNORE
     use eirmod_ctrig, only : ntrii ! IGNORE
 #endif
     implicit none
@@ -181,6 +182,9 @@ contains
          dab3dtr(:,:), dmb3dtr(:,:), tab3dtr(:,:), tmb3dtr(:,:), &
          dn3di(:,:), dn3da(:,:), dp3di(:,:), dp3da(:,:), &
          vs3di(:,:), vs3da(:,:), vx3di(:,:), vx3da(:,:), vy3di(:,:), vy3da(:,:)
+#ifdef B25_EIRENE
+    real (kind=R8), allocatable :: ha2d(:,:)
+#endif
     real (kind=R8) :: &
          tmhacore(1), tmhasol(1), tmhadiv(1), slice(-1:ny), tstepn(1), &
          jxan(1), jxin(1), jsepn(1)
@@ -219,7 +223,7 @@ contains
       !   ..test state
       call get_jsep(nx,ny,jxi,jxa,jsep)
       call ipgeti ('b2mwti_2dwrite',write_2d)
-      call xertst (-2.le.write_2d.and.write_2d.le.2,'faulty internal parameter write_2d')
+      call xertst (-2.le.write_2d.and.write_2d.le.3,'faulty internal parameter write_2d')
       call ipgeti ('b2mwti_target_offset',target_offset)
       call xertst (0.le.target_offset.and.target_offset.le.1,'faulty internal parameter target_offset')
       write(*,*) 'target_offset ', target_offset
@@ -1556,6 +1560,27 @@ contains
           call rwcdf(rw,ncid,'fhi2d',imap,fhi,iret)
           call rwcdf(rw,ncid,'fch2d',imap,fch,iret)
           call rwcdf(rw,ncid,'fna2d',imap,fna,iret)
+          if (write_2d .ge. 3) then
+            call rwcdf(rw,ncid,'ua2d',imap,ua,iret)
+            call rwcdf(rw,ncid,'rqbrm2d',imap,rqbrm,iret)
+#ifdef B25_EIRENE
+            ! EIRENE cell arrays are offset by one from the B2 indices.
+            allocate (ha2d(-1:nx,-1:ny))
+            ha2d = emiss(0:nx+1,0:ny+1,1,1)+emissmol(0:nx+1,0:ny+1,1,1)
+            call rwcdf(rw,ncid,'ha2d',imap,ha2d,iret)
+            deallocate (ha2d)
+            ! Radiation resolved by EIRENE source stratum, W per B2 cell.
+            if (natmi.gt.0) &
+              call rwcdf(rw,ncid,'eneutrad_strat',imap, &
+                eneutrad(0:nx+1,0:ny+1,1:natmi,1:nstrai_eir),iret)
+            if (nmoli.gt.0) &
+              call rwcdf(rw,ncid,'emolrad_strat',imap, &
+                emolrad(0:nx+1,0:ny+1,1:nmoli,1:nstrai_eir),iret)
+            if (nioni.gt.0) &
+              call rwcdf(rw,ncid,'eionrad_strat',imap, &
+                eionrad(0:nx+1,0:ny+1,1:nioni,1:nstrai_eir),iret)
+#endif
+          endif
         endif
       endif
       imap(1)=1
@@ -2409,7 +2434,7 @@ contains
          fetsipid, fetsapid, fetsippid, fetsappid
     integer :: na2did, ne2did, te2did, ti2did, po2did, kin2did, rsahi2did, &
          rsana2did, rrahi2did, rrana2did, rcxhi2did, rcxna2did, rqrad2did, &
-         rqahe2did, fch2did, fhe2did, fhi2did, fna2did
+         rqahe2did, fch2did, fhe2did, fhi2did, fna2did, ua2did, rqbrm2did
     integer :: fchxipid, fchxapid, posepiid, posepmid, posepaid, &
          pomxipid, pomxapid, fchyipid, fchyapid, &
          fchsipid, fchsapid, fchsippid, fchsappid, po3dlid, &
@@ -2664,6 +2689,20 @@ contains
           call check_cdf_status(iret)
           iret = nf_put_att_text(ncid, rqahe2did, 'units', 1, 'W')
           call check_cdf_status(iret)
+          if (write_2d .ge. 3) then
+            iret = nf_def_var(ncid, 'ua2d', NCDOUBLE, 4, dims, ua2did)
+            call check_cdf_status(iret)
+            iret = nf_put_att_text(ncid, ua2did, 'long_name', 17, 'parallel velocity')
+            call check_cdf_status(iret)
+            iret = nf_put_att_text(ncid, ua2did, 'units', 3, 'm/s')
+            call check_cdf_status(iret)
+            iret = nf_def_var(ncid, 'rqbrm2d', NCDOUBLE, 4, dims, rqbrm2did)
+            call check_cdf_status(iret)
+            iret = nf_put_att_text(ncid, rqbrm2did, 'long_name', 24, 'Bremsstrahlung loss rate')
+            call check_cdf_status(iret)
+            iret = nf_put_att_text(ncid, rqbrm2did, 'units', 1, 'W')
+            call check_cdf_status(iret)
+          endif
 
           iret = nf_def_dim(ncid, 'idir', 2, idirdim)  ! Needed for fluxes
           call check_cdf_status(iret)
@@ -4821,12 +4860,13 @@ contains
   subroutine define_neutral_timecdf(ncid,write_2d,nx,ny)
     use b2mod_neutrals_namelist, only : nstrat
     use eirmod_comusr, only : natmi, nmoli, nioni ! IGNORE
+    use eirmod_comsou, only : nstrai_eir => nstrai ! IGNORE
     use eirmod_ctrig, only : ntrii ! IGNORE
     use eirmod_cestim, only : lpdena, lpdenm, ledena, ledenm ! IGNORE
     implicit none
 #   include <netcdf.inc>
     integer, intent(in) :: ncid, write_2d, nx, ny
-    integer :: iret, timedim, nstratdim, ntriidim
+    integer :: iret, timedim, nstratdim, ntriidim, nstraidim
     integer :: nxdim, nydim, natmidim, nmolidim, nionidim
     external check_cdf_status, xertst
 
@@ -4871,6 +4911,20 @@ contains
           'Test-ion radiation summed over strata per B2 cell','W')
       endif
     endif
+    if (write_2d.ge.3) then
+      call ensure_var('ha2d',(/nxdim,nydim,timedim/), &
+        'H-alpha emissivity from atoms and molecules','photons.m^-3.s^-1')
+      call ensure_dim('nstrai',nstrai_eir,nstraidim)
+      if (natmi.gt.0) call ensure_var('eneutrad_strat', &
+        (/nxdim,nydim,natmidim,nstraidim,timedim/), &
+        'Atom radiation by EIRENE stratum per B2 cell','W')
+      if (nmoli.gt.0) call ensure_var('emolrad_strat', &
+        (/nxdim,nydim,nmolidim,nstraidim,timedim/), &
+        'Molecule radiation by EIRENE stratum per B2 cell','W')
+      if (nioni.gt.0) call ensure_var('eionrad_strat', &
+        (/nxdim,nydim,nionidim,nstraidim,timedim/), &
+        'Test-ion radiation by EIRENE stratum per B2 cell','W')
+    endif
     iret = nf_enddef(ncid)
     call check_cdf_status(iret)
 
@@ -4900,7 +4954,7 @@ contains
     subroutine ensure_var(name,dims,long_name,units)
       character*(*), intent(in) :: name, long_name, units
       integer, intent(in) :: dims(:)
-      integer :: status, varid, rank, vartype, old_dims(4)
+      integer :: status, varid, rank, vartype, old_dims(5)
 
       status = nf_inq_varid(ncid,name,varid)
       if (status.eq.NF_ENOTVAR) then
