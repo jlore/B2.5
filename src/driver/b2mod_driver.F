@@ -1967,6 +1967,15 @@ cdpc-2002.03.31       if(use_eirene.eq.0) neutral_rescale=1.0_R8
      &  fchdia, fchin, fchvispar, fchvisper, fchvisq, fchinert,
      &  vaecrb, vadia, wadia, veecrb, vedia, floe_noc, floi_noc,
      &  b2fstati_version)
+*   ..with the potential equation off (b2news_poteq.ne.1) no current
+*     is computed: discard the currents read from the state
+      if (pot_eq.ne.1) then
+        fch = 0.0_R8
+        fch_32 = 0.0_R8
+        fch_52 = 0.0_R8
+        fch_p = 0.0_R8
+        fchdia = 0.0_R8
+      endif
       call b2xpni (nx, ny, ns, na, ni)                                   !srv 07.07.21
 
 *   initialize 2d batch averages

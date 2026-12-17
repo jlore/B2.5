@@ -5028,6 +5028,7 @@
 					If poteq.eq.2, the potential is set to 3.1*Te/qe as per SOLPS4.0.
 					If poteq.eq.1, the potential equation is solved according to the no_solve switch settings.
 					If poteq.ne.1, then 'b2tfhe_no_current' must be set to '1'.
+					If poteq.ne.1, no current is computed, and the currents stored in the initial state (fch, fch_32, fch_52, fch_p, fchdia) are set to zero when it is read.
 				</description>
 			</switch>
 			<switch>
