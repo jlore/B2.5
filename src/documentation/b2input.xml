@@ -1016,8 +1016,11 @@
 				<name>b2sral_inputfile</name>
 				<default>0</default>
 				<description>
-					Profiles file indicator. If b2sral_inputfile.eq.1, then the code looks for the file b2.sources.profile in which it expects to find the 'profile' namelist.
-					This namelist will contain profiles of sources measured from the location (ixref,iyref) (default is outer midplane separatrix), which is set with the 'set_transport_i[xy]ref' switches.
+					Selects external sources read from file. Any value other than 0, 1 or 2 stops the run.
+					0 (default): none.
+					1: radial and axial profiles from the PROFILE namelist in b2.sources.profile. The profiles are measured from (ixref,iyref), normally the outer midplane separatrix, as set by set_transport_i[xy]ref.
+					2: maps that give the electron heat source and the particle source of each species in every cell. The map files are named in the same namelist. The mode 1 profiles and divheat are not applied.
+					Mode 2 is a structured ORNL extension. Its maps are valid only for the mesh and species list they were made for: b2yt passes them on unchanged when both stay the same, and stops when a case that uses them is converted to a new mesh or species set.
 				</description>
 			</switch>
 			<switch>
@@ -3102,7 +3105,7 @@
 				<default>0</default>
 				<type>integer</type>
 				<description>
-					ORNL-only verbosity control for optional B2.5 and coupling text diagnostics, from 0 (minimum production output) to 10 (maximum diagnostic output). Detailed EIRENE target and recycling-source flux tables, surface-resolved pumped-flux tables, MPI work-distribution tables and optimisation bookkeeping, per-stratum CPU-time allocation tables, and informational boundary-condition descriptions require level 5. Detailed solver, iteration and transport messages require level 8, including solver allocation and workspace-size reports, ILUTERN matrix-size reports, NetCDF time-record bookkeeping messages, interpolated transport-profile echoes, default topology settings, topology-detection notices and gas-puff and recombination-source bookkeeping. The user-corrected jxi, jxa and jsep metadata remain available at every level for get_parm.bpl. EIRENE tally-index arrays, MPI rank-group creation messages, communicator and particle-launch announcements, global source-change diagnostics, BGK exchange-rate and parameter-change tables, volume-recombination source reports, primary source weights and particle counts, source-strength reports, non-default surface-load tables, routine tally-rescaling reports, and the EIRENE and B2.5 per-stratum source tables also require level 8. The B2.5 tables additionally follow eirene_mc_output_style. B2.5 cumulative source totals, aggregate coupling balances, pumped-flux totals, BGK residuals, compact MPI timing estimates and short-cycle stop messages retain their existing output conditions. Default namelist echoes require level 10. Regional tally tables require level 1; region counts, species names and initial ionisation potentials remain available at every level. The pipe_tallies reader supplies the supported plotting scripts from log tallies or b2tallies.nc. EIRENE routine-call traces, plasma-derivative bookkeeping, virtual-species counts, index-mapping messages, emissivity-line announcements, cycle banners and counters, successful restart-file checks, fort.44 and fort.46 write announcements, random-seed details, atomic-reaction metadata and routine source-weight updates require level 8. Explicit EIRENE tracing requests retain their output. Warnings, errors, timestep timing, solver timing requested by b2ux*p_cpu, and convergence monitoring are independent of this switch. Tally calculations and NetCDF output are unchanged. Below level 10, WRITE_NML_BND, WRITE_NML_NEUT, WRITE_NML_NUM, WRITE_NML_TRANSP and WRITE_NML_USER default to .false.; explicit values in the corresponding namelist files override these defaults. WRITE_NML_TRANSP controls both the parameter namelist and the transport input-file namelist; interpolated transport profiles follow level 8 independently. Other EIRENE output controls remain independent.
+					ORNL-only verbosity control for optional B2.5 and coupling text diagnostics, from 0 (minimum production output) to 10 (maximum diagnostic output). Detailed EIRENE target and recycling-source flux tables, surface-resolved pumped-flux tables, MPI work-distribution tables and optimisation bookkeeping, per-stratum CPU-time allocation tables, and informational boundary-condition descriptions require level 5. Detailed solver, iteration and transport messages require level 8, including solver allocation and workspace-size reports, ILUTERN matrix-size reports, NetCDF time-record bookkeeping messages, interpolated transport-profile echoes, default topology settings, topology-detection notices and gas-puff and recombination-source bookkeeping. The user-corrected jxi, jxa and jsep metadata remain available at every level for get_parm.bpl. EIRENE tally-index arrays, MPI rank-group creation messages, communicator and particle-launch announcements, global source-change diagnostics, BGK exchange-rate and parameter-change tables, volume-recombination source reports, primary source weights and particle counts, source-strength reports, non-default surface-load tables, routine tally-rescaling reports, and the EIRENE and B2.5 per-stratum source tables also require level 8. The B2.5 tables additionally follow eirene_mc_output_style. B2.5 cumulative source totals, aggregate coupling balances, pumped-flux totals, BGK residuals, compact MPI timing estimates and short-cycle stop messages retain their existing output conditions. The totals of the 2D external sources (b2sral_inputfile=2) are printed whenever a PROFILE namelist is read; printing them on every time step requires level 8. Default namelist echoes require level 10. Regional tally tables require level 1; region counts, species names and initial ionisation potentials remain available at every level. The pipe_tallies reader supplies the supported plotting scripts from log tallies or b2tallies.nc. EIRENE routine-call traces, plasma-derivative bookkeeping, virtual-species counts, index-mapping messages, emissivity-line announcements, cycle banners and counters, successful restart-file checks, fort.44 and fort.46 write announcements, random-seed details, atomic-reaction metadata and routine source-weight updates require level 8. Explicit EIRENE tracing requests retain their output. Warnings, errors, timestep timing, solver timing requested by b2ux*p_cpu, and convergence monitoring are independent of this switch. Tally calculations and NetCDF output are unchanged. Below level 10, WRITE_NML_BND, WRITE_NML_NEUT, WRITE_NML_NUM, WRITE_NML_TRANSP and WRITE_NML_USER default to .false.; explicit values in the corresponding namelist files override these defaults. WRITE_NML_TRANSP controls both the parameter namelist and the transport input-file namelist; interpolated transport profiles follow level 8 independently. Other EIRENE output controls remain independent.
 				</description>
 			</switch>
 			<switch>
@@ -7482,10 +7485,46 @@
 				<namelist>PROFILE</namelist>
 				<description>
 					Allows the user to set external sources to use within the code.
-					Unless specifying a divertor heat source, the source will be located in the core and main SOL regions only.
-					Used if 'b2sral_inputfile' is set to 1.
+					Mode 1 uses radial and axial profiles, normally restricted to the core and main SOL regions unless specifying a divertor heat source.
+					Mode 2 uses maps that give the source in every cell. Values in guard cells are ignored; dead cells are set to zero according to b2xzdd_zero_dead_and_core.
+					Used if b2sral_inputfile is set to 1 or 2. The 2D maps are not converted by b2yt and must be copied with the namelist when transferring a case.
 				</description>
 			</introduction>
+			<switch>
+				<name>READ_SHE0_2D</name>
+				<default>.false.</default>
+				<type>logical</type>
+				<description>
+					For mode 2, read explicit electron heating from SHE0_2D_FILENAME in W per cell, with no volume multiplication. Other heat coefficients remain zero.
+				</description>
+			</switch>
+			<switch>
+				<name>READ_SNA0_2D</name>
+				<default>.false.</default>
+				<type>logical</type>
+				<description>
+					For mode 2, read explicit species particle sources from SNA0_2D_FILENAME in particles per second per cell. Implicit coefficients remain zero.
+				</description>
+			</switch>
+			<switch>
+				<name>SHE0_2D_FILENAME</name>
+				<default>she0_2d.dummy</default>
+				<type>character*256</type>
+				<description>
+					Mode 2 electron heat map, without header: NY+2 rows, each with NX+2 values. Rows run from iy=-1 to NY; values run from ix=-1 to NX.
+					Values are separated by spaces, tabs or commas. An exponent needs its letter (1e-5, not 1-5). Guard cells are part of the map, but their values are ignored: no source is applied there.
+					Maps are read again at every source evaluation. The file is looked for in the run directory and then in baserun, as for other input files.
+				</description>
+			</switch>
+			<switch>
+				<name>SNA0_2D_FILENAME</name>
+				<default>sna0_2d.dummy</default>
+				<type>character*256</type>
+				<description>
+					Mode 2 particle map, without header: NS blocks, for species 0 to NS-1 in order. Each block has the layout and number format of SHE0_2D_FILENAME; values in guard cells are ignored.
+					Every cell of every species needs a number, so unused species and cells are written as zero. Maps are read again at every source evaluation.
+				</description>
+			</switch>
 			<switch>
 				<name>NSDATA</name>
 				<default>0</default>
@@ -7563,6 +7602,7 @@
 				<type>character*256</type>
 				<description>
 					Name of the next file to use for reading a new /PROFILE/ namelist. Quantities not present in the new file will be inherited from the old one.
+					In mode 2, defaults to none after each read. Map selections and the period are inherited, but an omitted switch time ends the chain. No next filename is needed for a static profile.
 				</description>
 			</switch>
 			<switch>
@@ -7571,6 +7611,7 @@
 				<type>real</type>
 				<description>
 					When the B2.5 run simulation time, in seconds, modulo(SOURCES_TIME_MOD), reaches or exceeds SOURCES_TIME_SWITCH, reads the new namelist from SOURCES_FILENAME. Also switches to the new namelist if the ELM count (here time/SOURCES_TIME_MOD) changes. Only active if SOURCES_TIME_MOD is greater than 0.
+					In mode 2, the period is nonnegative and constant within a profile chain. Each new period restarts the chain at b2.sources.profile; restarts skip expired segments to reach the current phase.
 				</description>
 			</switch>
 			<switch>
@@ -7581,6 +7622,8 @@
 					If SOURCES_TIME_MOD is greater than 0, time (in seconds) within an ELM cycle at which a new PROFILE namelist is read.
 					Otherwise, B2.5 simulation time, in seconds, when to read the next PROFILE namelist file from SOURCES_FILENAME.
 					Only active if SOURCES_TIME_SWITCH is greater than 0.
+					The new namelist is read at the first source evaluation at or after the switch time. The simulation time is a sum of time steps, so a switch time equal to a step time can take effect one step later.
+					Mode 2 switch times must increase within a chain and cannot exceed the period when periodic. A nonpositive or omitted value keeps the current map until the end of the period, or indefinitely for a nonperiodic profile.
 				</description>
 			</switch>
 		</category>

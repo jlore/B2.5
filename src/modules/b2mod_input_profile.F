@@ -663,6 +663,353 @@ cdjm Jan2017 Keep linearised sources for balance
 
 *-----------------------------------------------------------------------
 
+      subroutine source_input_2d(nx,ny,ns,
+     &  sna0,smo0,she0,shi0,sch0,sne0,nc,main_call)
+
+*     Explicit, cell-integrated particle and electron heat sources.
+*     Maps include guard cells, where the values are ignored; ix
+*     varies fastest, then iy and species.
+*     All coefficients are independent of the incoming workspace.
+      use b2mod_output_ornl, only: output_level_ornl
+      implicit none
+      integer, intent(in) :: nx,ny,ns,nc
+      logical, intent(in) :: main_call
+      real(kind=R8), intent(out) :: sna0(-1:nx,-1:ny,0:1,0:ns-1)
+      real(kind=R8), intent(out) :: smo0(-1:nx,-1:ny,0:3,0:ns-1)
+      real(kind=R8), intent(out) :: she0(-1:nx,-1:ny,0:3)
+      real(kind=R8), intent(out) :: shi0(-1:nx,-1:ny,0:3)
+      real(kind=R8), intent(out) :: sch0(-1:nx,-1:ny,0:3)
+      real(kind=R8), intent(out) :: sne0(-1:nx,-1:ny,0:1)
+      logical, save :: read_she0_2d,read_sna0_2d
+      character(len=256), save :: she0_2d_filename,sna0_2d_filename
+      character(len=256), save :: sources_filename
+      real(kind=R8), save :: sources_time_mod,sources_time_switch
+      real(kind=R8), save :: previous_time,cycle_start,divheat
+      real(kind=R8) :: phase,period,old_switch
+      logical, save :: report_totals = .false.
+      logical :: reset_profile
+      integer :: ix,iy,is
+
+*     Zero every explicit and implicit coefficient on every evaluation.
+      sna0 = 0.0_R8
+      smo0 = 0.0_R8
+      she0 = 0.0_R8
+      shi0 = 0.0_R8
+      sch0 = 0.0_R8
+      sne0 = 0.0_R8
+      call xertst(source_2d_finite(tim),
+     &  'Nonfinite time in 2D source profile')
+
+*     Reconstruct the active profile from the first file on restart,
+*     time reversal or a new period. This also handles skipped periods.
+      reset_profile = nc.eq.0
+      if (nc.ne.0) then
+        reset_profile = tim.lt.previous_time
+        if (sources_time_mod.gt.0.0_R8) then
+          reset_profile = reset_profile.or.
+     &      tim.ge.cycle_start+sources_time_mod
+        endif
+      endif
+      if (reset_profile) then
+        read_she0_2d = .false.
+        read_sna0_2d = .false.
+        she0_2d_filename = 'she0_2d.dummy'
+        sna0_2d_filename = 'sna0_2d.dummy'
+        sources_filename = 'b2.sources.profile'
+        sources_time_mod = 0.0_R8
+        nsdata = 0
+        nxdata = 0
+        sdata = 0.0_R8
+        xdata = 0.0_R8
+        divheat = 0.0_R8
+        ixref_profile = -2
+        iyref_profile = -2
+        call read_profile_2d
+        cycle_start = 0.0_R8
+        if (sources_time_mod.gt.0.0_R8) then
+          cycle_start = tim-modulo(tim,sources_time_mod)
+        endif
+      endif
+      period = sources_time_mod
+      phase = tim-cycle_start
+      if (period.eq.0.0_R8) phase = tim
+      do while (sources_time_switch.gt.0.0_R8)
+        if (phase.lt.sources_time_switch) exit
+        old_switch = sources_time_switch
+        call read_profile_2d
+        call xertst(sources_time_mod.eq.period,
+     &    '2D source period must be constant within a profile chain')
+        if (sources_time_switch.gt.0.0_R8) then
+          call xertst(sources_time_switch.gt.old_switch,
+     &      '2D source switch times must increase within a cycle')
+        endif
+      enddo
+      previous_time = tim
+
+*     Reread maps on every call so external file updates remain visible.
+*     Values are W/cell and particles/s/cell, without a volume factor.
+      if (read_she0_2d) then
+        call read_source_map_2d(she0_2d_filename,nx,ny,1,
+     &    she0(:,:,0))
+      endif
+      if (read_sna0_2d) then
+        call read_source_map_2d(sna0_2d_filename,nx,ny,ns,
+     &    sna0(:,:,0,:))
+      endif
+
+*     Guard cells hold the boundary conditions and take no source.
+      do iy=-1,ny
+        do ix=-1,nx
+          if (isGhostCell(cflags(ix,iy,CELLFLAG_TYPE))) then
+            she0(ix,iy,0) = 0.0_R8
+            sna0(ix,iy,0,:) = 0.0_R8
+          endif
+        enddo
+      enddo
+*     Apply the configured dead-cell and core-boundary masking.
+      do is=0,ns-1
+        call b2xzdd(nx,ny,1,sna0(-1,-1,0,is))
+      enddo
+      call b2xzdd(nx,ny,3,she0)
+*     Report the totals whenever a profile namelist has been read, and
+*     on every main evaluation from output_level_ornl 8.
+      if (report_totals.or.
+     &    (main_call.and.output_level_ornl.ge.8)) then
+        write(*,*) 'Applied external she0 power [W] = ',sum(she0)
+        do is=0,ns-1
+          write(*,*) 'Applied external sna0 species ',is,' [1/s] = ',
+     &      sum(sna0(:,:,0,is))
+        enddo
+        report_totals = .false.
+      endif
+
+      ext_sna = sna0(:,:,0,:)
+      ext_smo = smo0(:,:,0,:)
+      ext_she = she0(:,:,0)
+      ext_shi = shi0(:,:,0)
+      ext_sch = sch0(:,:,0)
+      ext_sne = sne0(:,:,0)
+      if (balance_netcdf.ne.0) then
+        ext_sna0to1 = sna0
+        ext_smo0to3 = smo0
+        ext_she0to3 = she0
+        ext_shi0to3 = shi0
+      endif
+
+      contains
+
+      subroutine read_profile_2d
+      implicit none
+      character(len=256) :: filename
+      integer :: iunit,ios,close_status
+      logical :: file_ok
+#ifdef LEGACYCOMP
+      integer :: newunit
+      external newunit
+#endif
+      namelist/profile/nsdata,nxdata,sdata,xdata,divheat,
+     &  ixref_profile,iyref_profile,sources_time_mod,
+     &  sources_time_switch,sources_filename,read_she0_2d,
+     &  read_sna0_2d,she0_2d_filename,sna0_2d_filename
+
+      filename = sources_filename
+      call xertst(len_trim(filename).gt.0.and.filename.ne.'none',
+     &  'Missing next 2D source profile filename')
+      call find_file(filename,file_ok)
+      if (.not.file_ok) call xerrab('No '//trim(filename))
+*     Map selections and the period are inherited. An omitted switch
+*     time ends the chain; no next filename is needed for a static map.
+      sources_time_switch = 0.0_R8
+      sources_filename = 'none'
+#ifndef LEGACYCOMP
+      open(newunit=iunit,file=filename,status='old',action='read',
+     &  iostat=ios)
+#else
+      iunit = newunit()
+      open(unit=iunit,file=filename,status='old',action='read',
+     &  iostat=ios)
+#endif
+      if (ios.ne.0) call xerrab('Cannot open '//trim(filename))
+      read(iunit,nml=profile,iostat=ios)
+      close(iunit,iostat=close_status)
+      if (ios.ne.0) then
+        write(*,*) 'PROFILE read IOSTAT = ',ios
+        call xerrab('Cannot read PROFILE from '//trim(filename))
+      endif
+      if (close_status.ne.0)
+     &  call xerrab('Cannot close '//trim(filename))
+      call xertst(source_2d_finite(sources_time_mod).and.
+     &  source_2d_finite(sources_time_switch),
+     &  'Nonfinite 2D source schedule')
+      call xertst(sources_time_mod.ge.0.0_R8,
+     &  'Negative 2D source period')
+      if (sources_time_mod.gt.0.0_R8) then
+        call xertst(sources_time_switch.le.sources_time_mod,
+     &    '2D source switch exceeds the period')
+      endif
+      write(*,*) 'Read 2D source profile from ',trim(filename)
+      report_totals = .true.
+      if (any(nsdata.ne.0).or.any(nxdata.ne.0).or.
+     &    divheat.ne.0.0_R8) then
+        write(*,*) 'Mode 2 ignores 1D profiles and divheat'
+      endif
+      end subroutine read_profile_2d
+
+      end subroutine source_input_2d
+
+*-----------------------------------------------------------------------
+
+      subroutine read_source_map_2d(mapname,nx,ny,ns,values)
+*     Read complete rows rather than allowing list-directed input to
+*     consume the next row when a row is short. Blank lines are allowed
+*     between rows and species. Extra nonblank records are errors.
+      implicit none
+      character(len=*), intent(in) :: mapname
+      integer, intent(in) :: nx,ny,ns
+      real(kind=R8), intent(out) :: values(-1:nx,-1:ny,0:ns-1)
+      character(len=256) :: filename
+      character(len=128*(nx+2)) :: line
+      integer :: iunit,ios,iy,is,nchar
+      logical :: file_ok
+#ifdef LEGACYCOMP
+      integer :: newunit
+      external newunit
+#endif
+
+      filename = mapname
+      call xertst(len_trim(filename).gt.0.and.filename.ne.'none',
+     &  'Missing 2D source map filename')
+      call find_file(filename,file_ok)
+      if (.not.file_ok) call xerrab('No '//trim(filename))
+#ifndef LEGACYCOMP
+      open(newunit=iunit,file=filename,status='old',action='read',
+     &  iostat=ios)
+#else
+      iunit = newunit()
+      open(unit=iunit,file=filename,status='old',action='read',
+     &  iostat=ios)
+#endif
+      if (ios.ne.0) call xerrab('Cannot open '//trim(filename))
+      do is=0,ns-1
+        do iy=-1,ny
+          do
+            read(iunit,'(a)',advance='no',size=nchar,iostat=ios,
+     &        eor=10,end=90) line
+            if (ios.ne.0) goto 90
+            call xerrab('2D source row too long in '//trim(filename))
+   10       if (verify(line,' '//char(9)).ne.0) exit
+          enddo
+          call read_source_row_2d(line,nx+2,values(:,iy,is),ios)
+          if (ios.ne.0) goto 90
+        enddo
+      enddo
+*     Check the entire remainder, including unexpectedly long records.
+      do
+        read(iunit,'(a)',advance='no',size=nchar,iostat=ios,
+     &    eor=20,end=30) line
+        if (ios.ne.0) goto 90
+   20   if (verify(line,' '//char(9)).ne.0) then
+          call xerrab('Extra data in 2D source map '//trim(filename))
+        endif
+      enddo
+   30 close(iunit,iostat=ios)
+      if (ios.ne.0) call xerrab('Cannot close '//trim(filename))
+      return
+
+   90 write(*,*) '2D source map: ',trim(filename)
+      write(*,*) 'Expected ix=-1:',nx,' at iy=',iy,' species=',is
+      write(*,*) 'Read status = ',ios
+      call xerrab('Invalid or incomplete 2D source map')
+      end subroutine read_source_map_2d
+
+*-----------------------------------------------------------------------
+
+      subroutine read_source_row_2d(line,n,values,ios)
+*     Accept numeric list-directed fields, including count*value, with
+*     space, tab or comma separators. A comma after the last value is
+*     allowed. Null fields (a leading comma or two commas in sequence)
+*     and slash termination are invalid: every cell must have an
+*     explicitly supplied value. An exponent needs its letter: 1e-5 is
+*     accepted, the letter-free Fortran form 1-5 is not.
+      implicit none
+      character(len=*), intent(in) :: line
+      integer, intent(in) :: n
+      real(kind=R8), intent(out) :: values(n)
+      integer, intent(out) :: ios
+      integer :: pos,last,first,star,repeat_count,nvalues,stat,i
+      real(kind=R8) :: value
+      logical :: comma
+
+      ios = 1
+      nvalues = 0
+      comma = .true.
+      pos = 1
+      last = len_trim(line)
+      do while (pos.le.last)
+        if (line(pos:pos).eq.' '.or.line(pos:pos).eq.char(9)) then
+          pos = pos+1
+          cycle
+        endif
+        if (line(pos:pos).eq.',') then
+          if (comma) return
+          comma = .true.
+          pos = pos+1
+          cycle
+        endif
+        first = pos
+        do while (pos.le.last)
+          if (index(' ,'//char(9),line(pos:pos)).gt.0) exit
+          pos = pos+1
+        enddo
+        star = index(line(first:pos-1),'*')
+        repeat_count = 1
+        if (star.gt.0) then
+          star = first+star-1
+          if (star.eq.first.or.star.eq.pos-1) return
+          if (verify(line(first:star-1),'0123456789').ne.0) return
+          read(line(first:star-1),*,iostat=stat) repeat_count
+          if (stat.ne.0) return
+          if (repeat_count.le.0) return
+          first = star+1
+        endif
+        if (verify(line(first:pos-1),'0123456789+-.eEdD').ne.0)
+     &    return
+        do i=first+1,pos-1
+          if (index('+-',line(i:i)).gt.0.and.
+     &        index('eEdD',line(i-1:i-1)).eq.0) return
+        enddo
+        read(line(first:pos-1),*,iostat=stat) value
+        if (stat.ne.0) return
+        if (.not.source_2d_finite(value)) return
+        if (repeat_count.gt.n-nvalues) return
+        values(nvalues+1:nvalues+repeat_count) = value
+        nvalues = nvalues+repeat_count
+        comma = .false.
+      enddo
+      if (nvalues.eq.n) ios = 0
+      end subroutine read_source_row_2d
+
+*-----------------------------------------------------------------------
+
+      logical function source_2d_finite(value)
+#ifndef NO_IEEE
+      use, intrinsic :: ieee_arithmetic, only: ieee_is_finite ! IGNORE
+#endif
+      implicit none
+      real(kind=R8), intent(in) :: value
+#ifdef NO_IEEE
+      logical, external :: my_isnan
+      source_2d_finite = .not.my_isnan(value)
+      if (source_2d_finite) then
+        source_2d_finite = abs(value).le.huge(value)
+      endif
+#else
+      source_2d_finite = ieee_is_finite(value)
+#endif
+      end function source_2d_finite
+
+*-----------------------------------------------------------------------
+
       subroutine transport_input(nx, ny, ns, rza, na, ne, te, ti, hcib,
      &  dna0, dpa0, vla0, vsa0, hci0, hce0, sig0, alf0, ncall)
 

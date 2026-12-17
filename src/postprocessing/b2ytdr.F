@@ -502,6 +502,9 @@ c 2002-09-11: logic revised
      &  userfluxparm1(nstraid,2)
       character cnamip*80, cnbmip*80, cvalip*80, cswitch*80
       character*256 sources_filename, new_filename, filename
+      character*256 she0_2d_filename, sna0_2d_filename,
+     .  she0_2d_listed, sna0_2d_listed
+      logical read_she0_2d, read_sna0_2d, maps_used
       character*1 crcstra1(nstraid)
       character*36 hlp_frm, hlp_frp, hlp_frb
       character*42 fmt0
@@ -634,7 +637,9 @@ c 2002-09-11: logic revised
       data b2tfhe_vis_par/1.0_R8/, b2tvspa_vis_par/1.0_R8/
 *  ..namelists
       namelist /profile/ nsdata, nxdata, sdata, xdata, divheat,
-     . sources_time_mod, sources_time_switch, sources_filename
+     . ixref_profile, iyref_profile,
+     . sources_time_mod, sources_time_switch, sources_filename,
+     . read_she0_2d, read_sna0_2d, she0_2d_filename, sna0_2d_filename
       namelist /transport/ ndata, tdata, addspec,
      1   transport_filename, transport_time_mod,
      2   transport_time_switch, scaling_ix_begin, scaling_ix_end,
@@ -3312,6 +3317,15 @@ cxpb We must ensure we have not already listed this additional species
       sources_filename='b2.sources.profile'
       sources_time_mod=0.0_R8
       sources_time_switch=0.0_R8
+*  ..2D source maps (b2sral_inputfile.eq.2) are tied to the mesh and
+*    the species list: they are passed on unchanged, never converted
+      maps_used=sources_inputfile.eq.2
+      read_she0_2d=.false.
+      read_sna0_2d=.false.
+      she0_2d_filename='she0_2d.dummy'
+      sna0_2d_filename='sna0_2d.dummy'
+      she0_2d_listed=' '
+      sna0_2d_listed=' '
       allocate(ns1data(1:nkind_data,1:nkind_source,0:nsm-1))
       allocate(s1data(2,1:DEF_NYD+2,1:nkind_source,0:nsm-1))
       allocate(nx1data(1:nkind_data,1:nkind_source,0:nsm-1))
@@ -3330,9 +3344,17 @@ cxpb We must ensure we have not already listed this additional species
       do while((sources_inputfile.eq.1.or.todo).and..not.found)
        filename = sources_filename
        call find_file(filename,ex)
+*   ..with 2D source maps the next file name is not inherited:
+*     a namelist that gives none ends the sequence
+       if (maps_used) sources_filename = 'b2.sources.profile'
        open(92,file=trim(filename))
        read(92,profile,err=999)
        close(92)
+       if (maps_used.and.(read_she0_2d.or.read_sna0_2d)) then
+        call xertst (same_bundling.and.same_grid,
+     .   'b2yt cannot convert 2D source maps: make new maps for'//
+     .   ' the new mesh or species')
+       endif
        if(same_bundling.and.same_grid) then
         if (first_pass) then
          write(nout(5),'(a)') 'b2.sources.profile'
@@ -3342,6 +3364,19 @@ cxpb We must ensure we have not already listed this additional species
      >   then
           write(nout(5),'(a)') trim(sources_filename)
           write(*,*) 'No changes needed in ',trim(sources_filename)
+        endif
+*   ..list each 2D source map once, with the namelists
+        if (read_she0_2d.and.
+     >      she0_2d_filename.ne.she0_2d_listed) then
+          write(nout(5),'(a)') trim(she0_2d_filename)
+          write(*,*) 'No changes needed in ',trim(she0_2d_filename)
+          she0_2d_listed = she0_2d_filename
+        endif
+        if (read_sna0_2d.and.
+     >      sna0_2d_filename.ne.sna0_2d_listed) then
+          write(nout(5),'(a)') trim(sna0_2d_filename)
+          write(*,*) 'No changes needed in ',trim(sna0_2d_filename)
+          sna0_2d_listed = sna0_2d_filename
         endif
        else
         write(*,*) 'Writing ',trim(new_filename)

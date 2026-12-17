@@ -219,6 +219,8 @@
 *   ..inputfile for profile sources
       if (ncall.eq.0) then
         call ipgeti ('b2sral_inputfile', sources_inputfile)
+        call xertst (0.le.sources_inputfile.and.
+     &   sources_inputfile.le.2, 'b2sral_inputfile must be 0, 1 or 2')
         call alloc_input_profile(nx,ny,ns)
         call ipgeti ('b2sral_style', style)                              !srv 28.07.08
         call ipgeti ('b2sral_iout', iout)                                !srv 30.06.08
@@ -446,9 +448,14 @@ csw 30sep2013, added cdpa in call, uadia
       call b2saxpy (n2*4, 1.0_R8, shi0, 1, shi, 1)
       call b2saxpy (n2*4, 1.0_R8, sch0, 1, sch, 1)
 *   ..compute sources by inputfiles (heating,...)
-      if (sources_inputfile.eq.1) then
-        call source_input(nx,ny,ns,
-     &   sna0,smo0,she0,shi0,sch0,sne0,vol,ncall)
+      if (sources_inputfile.eq.1.or.sources_inputfile.eq.2) then
+        if (sources_inputfile.eq.1) then
+          call source_input(nx,ny,ns,
+     &     sna0,smo0,she0,shi0,sch0,sne0,vol,ncall)
+        else
+          call source_input_2d(nx,ny,ns,
+     &     sna0,smo0,she0,shi0,sch0,sne0,ncall,main_call)
+        endif
 *   ..add to previous contributions
         call b2saxpy (n2*2*ns, 1.0_R8, sna0, 1, sna, 1)
         call b2saxpy (n2*4*ns, 1.0_R8, smo0, 1, smo, 1)
