@@ -421,6 +421,7 @@ cdjm Jan2017 Keep linearised sources for balance
 
       character*260 filename
       logical file_ok
+      integer ios
 
       namelist/profile/nsdata,nxdata,sdata,xdata,divheat,
      . ixref_profile,iyref_profile,
@@ -435,11 +436,11 @@ cdjm Jan2017 Keep linearised sources for balance
         open(92,file=filename)
         write(*,*)
      .   'Reading sources profile namelist from ', trim(filename)
-#ifdef USE_MPI
-        read(92,profile,err=999)
-#else
-        read(92,profile)
-#endif
+        read(92,profile,iostat=ios)
+        if (ios.ne.0) then
+          write(*,*) 'PROFILE read IOSTAT = ',ios
+          call xerrab ('Cannot read PROFILE from '//trim(filename))
+        endif
         write(*,*)
      .   'Read sources profile namelist from ',trim(filename)
         close(92)
@@ -448,9 +449,6 @@ cdjm Jan2017 Keep linearised sources for balance
       endif
 !     write(*,profile)
       return
-#ifdef USE_MPI
-  999 call xerrab ('Error while reading PROFILE namelist!')
-#endif
       end subroutine read_source_profile
 
 *-----------------------------------------------------------------------
