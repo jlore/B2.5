@@ -1551,6 +1551,7 @@ contains
           call rwcdf(rw,ncid,'rcxhi2d',imap,rcxhi,iret)
           call rwcdf(rw,ncid,'rcxna2d',imap,rcxna,iret)
           call rwcdf(rw,ncid,'rqrad2d',imap,rqrad,iret)
+          call rwcdf(rw,ncid,'rqahe2d',imap,rqahe,iret)
           call rwcdf(rw,ncid,'fhe2d',imap,fhe,iret)
           call rwcdf(rw,ncid,'fhi2d',imap,fhi,iret)
           call rwcdf(rw,ncid,'fch2d',imap,fch,iret)
