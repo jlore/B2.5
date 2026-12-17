@@ -1564,21 +1564,24 @@ contains
             call rwcdf(rw,ncid,'ua2d',imap,ua,iret)
             call rwcdf(rw,ncid,'rqbrm2d',imap,rqbrm,iret)
 #ifdef B25_EIRENE
-            ! EIRENE cell arrays are offset by one from the B2 indices.
-            allocate (ha2d(-1:nx,-1:ny))
-            ha2d = emiss(0:nx+1,0:ny+1,1,1)+emissmol(0:nx+1,0:ny+1,1,1)
-            call rwcdf(rw,ncid,'ha2d',imap,ha2d,iret)
-            deallocate (ha2d)
-            ! Radiation resolved by EIRENE source stratum, W per B2 cell.
-            if (natmi.gt.0) &
-              call rwcdf(rw,ncid,'eneutrad_strat',imap, &
-                eneutrad(0:nx+1,0:ny+1,1:natmi,1:nstrai_eir),iret)
-            if (nmoli.gt.0) &
-              call rwcdf(rw,ncid,'emolrad_strat',imap, &
-                emolrad(0:nx+1,0:ny+1,1:nmoli,1:nstrai_eir),iret)
-            if (nioni.gt.0) &
-              call rwcdf(rw,ncid,'eionrad_strat',imap, &
-                eionrad(0:nx+1,0:ny+1,1:nioni,1:nstrai_eir),iret)
+            ! The EIRENE arrays and strata exist only when EIRENE runs.
+            if (nstrai_eir.gt.0.and.allocated(emiss)) then
+              ! EIRENE cell arrays are offset by one from the B2 indices.
+              allocate (ha2d(-1:nx,-1:ny))
+              ha2d = emiss(0:nx+1,0:ny+1,1,1)+emissmol(0:nx+1,0:ny+1,1,1)
+              call rwcdf(rw,ncid,'ha2d',imap,ha2d,iret)
+              deallocate (ha2d)
+              ! Radiation resolved by EIRENE source stratum, W per B2 cell.
+              if (natmi.gt.0) &
+                call rwcdf(rw,ncid,'eneutrad_strat',imap, &
+                  eneutrad(0:nx+1,0:ny+1,1:natmi,1:nstrai_eir),iret)
+              if (nmoli.gt.0) &
+                call rwcdf(rw,ncid,'emolrad_strat',imap, &
+                  emolrad(0:nx+1,0:ny+1,1:nmoli,1:nstrai_eir),iret)
+              if (nioni.gt.0) &
+                call rwcdf(rw,ncid,'eionrad_strat',imap, &
+                  eionrad(0:nx+1,0:ny+1,1:nioni,1:nstrai_eir),iret)
+            endif
 #endif
           endif
         endif
@@ -4911,7 +4914,8 @@ contains
           'Test-ion radiation summed over strata per B2 cell','W')
       endif
     endif
-    if (write_2d.ge.3) then
+    ! Without EIRENE there are no strata, and a zero-length dimension is an error.
+    if (write_2d.ge.3.and.nstrai_eir.gt.0) then
       call ensure_var('ha2d',(/nxdim,nydim,timedim/), &
         'H-alpha emissivity from atoms and molecules','photons.m^-3.s^-1')
       call ensure_dim('nstrai',nstrai_eir,nstraidim)
