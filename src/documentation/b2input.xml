@@ -3145,7 +3145,7 @@
 				<default>0</default>
 				<type>integer</type>
 				<description>
-					Specifies the maximum number of instances at which movie data will be output.
+					Controls the movie data written to b2fmovie. 0 (default) writes none: in the ORNL branch b2fmovie then holds only its header, where upstream writes one frame. For N greater than 0, a frame is written every b2mndr_mvinc time steps, starting with the first step, and one more at the end of the run if it stops between two frames; at most N+1 frames in total.
 				</description>
 			</switch>
 			<switch>

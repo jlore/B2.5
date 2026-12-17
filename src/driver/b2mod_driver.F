@@ -1021,7 +1021,7 @@
 *
 *     mvnum - integer.
 *     mvnum specifies the maximum number of instances at which movie
-*     data will be output.
+*     data will be output. With mvnum = 0 no movie data are written.
 *
 *     ismain - integer.
 *     ismain identifies the index of the main plasma species.
@@ -2577,7 +2577,9 @@ csw 09oct2012 set default potential already at this point (BCs)
           endif
         enddo
 *    ..produce data for movie
-        if (mod(itim,mvinc).eq.0.and.itim/mvinc.le.mvnum) then
+*      (ORNL: mvnum = 0 writes no frame at all)
+        if (mvnum.gt.0.and.mod(itim,mvinc).eq.0.and.
+     &      itim/mvinc.le.mvnum) then
           call b2mwmv (nout(3), nx, ny, ns, itim, tim, dteff)
         endif
 *    ..extra writes of b2fplasmf.xxxx
