@@ -11,6 +11,8 @@ c*  ncbs          : number of these boundary segments
 cank }
       integer NBCD, NNISOD
       parameter (NBCD=DEF_NBC,NNISOD=DEF_NISO)
+c     ORNL: largest table for conpar_time_dep_data
+      integer, parameter :: nconpardatamax = 100
 #ifdef ALLOCATE_AND_NAMELIST
       real (kind=R8), allocatable, save ::
      *   CONPAR(:,:,:),
@@ -18,7 +20,8 @@ cank }
      *   ENEPAR(:,:),
      *   ENIPAR(:,:),
      *   POTPAR(:,:),
-     *   NIISO(:), power_time_dep_param(:,:,:)
+     *   NIISO(:), power_time_dep_param(:,:,:),
+     *   conpar_time_dep_data(:,:,:,:), conpar_time_dep_param(:,:,:)
       integer, allocatable, save ::
      *   BCPOS(:),
      *   BCSTART(:),
@@ -35,7 +38,8 @@ cank }
      *   lcbs(:),
      *   BC_LIST_SIZE(:),
      *   BC_LIST_X(:,:),
-     *   BC_LIST_Y(:,:), power_time_dep_case(:)
+     *   BC_LIST_Y(:,:), power_time_dep_case(:),
+     *   conpar_time_dep_ndata(:,:), conpar_time_dep_case(:,:)
       character*1, allocatable, save ::
      *   BCCHAR(:)
       character*256, allocatable, save :: con_fn(:,:)
@@ -49,7 +53,8 @@ cank }
       real (kind=R8), allocatable, save :: profile_ene(:,:)
       real (kind=R8), allocatable, save :: profile_pot(:,:)
       logical, allocatable, save ::
-     *   core_boundary(:)
+     *   core_boundary(:),
+     *   conpar_time_dep(:,:), conpar_time_dep_func(:,:)
 #else
       integer NSDMAX
       parameter (NSDMAX=DEF_NSD)
@@ -89,6 +94,13 @@ cank }
       logical, save :: core_boundary(NBCD)
       integer, save :: power_time_dep_case(NBCD)
       real (kind=R8), save :: power_time_dep_param(4,2,NBCD)
+      logical, save :: conpar_time_dep(0:nsdmax-1,NBCD)
+      logical, save :: conpar_time_dep_func(0:nsdmax-1,NBCD)
+      integer, save :: conpar_time_dep_case(0:nsdmax-1,NBCD)
+      integer, save :: conpar_time_dep_ndata(0:nsdmax-1,NBCD)
+      real (kind=R8), save ::
+     .  conpar_time_dep_param(10,0:nsdmax-1,NBCD),
+     .  conpar_time_dep_data(nconpardatamax,2,0:nsdmax-1,NBCD)
 #endif
       integer, save :: boundary_namelist
       logical, save :: boundary_namelist_set = .false.
@@ -119,7 +131,10 @@ csw 18feb2014 added for correct implementation of boundary conditions
      4 bcchar,
      5 boundary_filename,boundary_time_mod,boundary_time_switch,
      6 lcbs, write_nml_bnd, con_fn, mom_fn, ene_fn, eni_fn, pot_fn,
-     7 time_dep_power, power_time_dep_case, power_time_dep_param
+     7 time_dep_power, power_time_dep_case, power_time_dep_param,
+     8 conpar_time_dep, conpar_time_dep_func, conpar_time_dep_case,
+     9 conpar_time_dep_param, conpar_time_dep_ndata,
+     . conpar_time_dep_data
 
       contains
 
@@ -146,6 +161,78 @@ c       Fixed waveform used by the ORNL sine-power input option.
      . (power_time_dep_param(2,channel,ib)-
      .  power_time_dep_param(1,channel,ib))
       end function power_time_dep_value
+
+c     ORNL: time-dependent total particle flux for BCCON=8, after
+c     J.-S. Park (2023). With conpar_time_dep_func the flux is one of
+c     the analytic functions below, with the parameters p(1:5) taken
+c     from conpar_time_dep_param. Otherwise it is interpolated
+c     linearly in the table conpar_time_dep_data (time, flux) and held
+c     at the first or last value outside the table.
+      function conpar_time_dep_value(tim, is, ib) result(val)
+      use b2mod_constants, only : pi
+      implicit none
+      real (kind=R8), intent(in) :: tim
+      integer, intent(in) :: is, ib
+      real (kind=R8) :: val, p(5), f
+      integer :: n, lo, hi, mid
+      external xerrab
+
+      val = 0.0_R8
+      if (conpar_time_dep_func(is,ib)) then
+        p = conpar_time_dep_param(1:5,is,ib)
+        select case (conpar_time_dep_case(is,ib))
+        case (0)
+c         sine: offset, amplitude, frequency (Hz), phase (rad)
+          val = p(1) + p(2)*sin(2.0_R8*pi*p(3)*tim + p(4))
+        case (1)
+c         stair and ramp: offset, step size, step duration (s);
+c         flat for one duration, then rising by one step in the next
+          n = int(tim/(2.0_R8*p(3)))
+          val = p(1) + n*p(2)
+          if (mod(tim,2.0_R8*p(3)).ge.p(3)) val = val +
+     .      (tim - n*2.0_R8*p(3) - p(3))*p(2)/p(3)
+        case (2)
+c         linear: offset, slope (1/s)
+          val = p(1) + tim*p(2)
+        case (3)
+c         linear and sine: offset, amplitude, frequency, phase, slope
+          val = p(1) + p(2)*sin(2.0_R8*pi*p(3)*tim + p(4)) + tim*p(5)
+        case (4)
+c         stair: offset, step size, step duration (s)
+          val = p(1) + int(tim/p(3))*p(2)
+        case (5)
+c         triangle: offset, amplitude, period (s)
+          val = p(1) - p(2) + 4.0_R8*p(2)/p(3)*
+     .      abs(mod(tim + p(3)/2.0_R8, p(3)) - p(3)/2.0_R8)
+        case default
+          call xerrab ('faulty input conpar_time_dep_case')
+        end select
+      else
+        n = conpar_time_dep_ndata(is,ib)
+        if (tim.le.conpar_time_dep_data(1,1,is,ib)) then
+          val = conpar_time_dep_data(1,2,is,ib)
+        else if (tim.ge.conpar_time_dep_data(n,1,is,ib)) then
+          val = conpar_time_dep_data(n,2,is,ib)
+        else
+          lo = 1
+          hi = n
+          do while (hi-lo.gt.1)
+            mid = (lo+hi)/2
+            if (tim.lt.conpar_time_dep_data(mid,1,is,ib)) then
+              hi = mid
+            else
+              lo = mid
+            endif
+          enddo
+          f = (tim - conpar_time_dep_data(lo,1,is,ib))/
+     .      (conpar_time_dep_data(hi,1,is,ib) -
+     .       conpar_time_dep_data(lo,1,is,ib))
+          val = conpar_time_dep_data(lo,2,is,ib) + f*
+     .      (conpar_time_dep_data(hi,2,is,ib) -
+     .       conpar_time_dep_data(lo,2,is,ib))
+        endif
+      endif
+      end function conpar_time_dep_value
 
       subroutine get_boundary_namelist
       implicit none
@@ -377,6 +464,13 @@ cxpb overwrite the defaults with the namelist data
       allocate(core_boundary(nbcd_in))
       allocate(power_time_dep_case(nbcd_in))
       allocate(power_time_dep_param(4,2,nbcd_in))
+      allocate(conpar_time_dep(0:nsd-1,nbcd_in))
+      allocate(conpar_time_dep_func(0:nsd-1,nbcd_in))
+      allocate(conpar_time_dep_case(0:nsd-1,nbcd_in))
+      allocate(conpar_time_dep_ndata(0:nsd-1,nbcd_in))
+      allocate(conpar_time_dep_param(10,0:nsd-1,nbcd_in))
+      allocate(conpar_time_dep_data(nconpardatamax,2,0:nsd-1,
+     .                              nbcd_in))
 #else
       call xertst (nxd.le.DEF_NXD, 'faulty parameter nxd')
       call xertst (nyd.le.DEF_NYD, 'faulty parameter nyd')
@@ -407,6 +501,12 @@ cxpb overwrite the defaults with the namelist data
       time_dep_power=.false.
       power_time_dep_case=-1
       power_time_dep_param=0.0_R8
+      conpar_time_dep=.false.
+      conpar_time_dep_func=.false.
+      conpar_time_dep_case=-1
+      conpar_time_dep_ndata=0
+      conpar_time_dep_param=0.0_R8
+      conpar_time_dep_data=0.0_R8
       conpar=0.0_R8
       mompar=0.0_R8
       enepar=0.0_R8
@@ -521,6 +621,12 @@ cxpb Have to do this here already in case the namelist is not used
       deallocate(core_boundary)
       deallocate(power_time_dep_case)
       deallocate(power_time_dep_param)
+      deallocate(conpar_time_dep)
+      deallocate(conpar_time_dep_func)
+      deallocate(conpar_time_dep_case)
+      deallocate(conpar_time_dep_ndata)
+      deallocate(conpar_time_dep_param)
+      deallocate(conpar_time_dep_data)
 #endif
       deallocate(iffboundx)
       deallocate(iffboundy)
@@ -810,6 +916,31 @@ c.. Make a list of core boundaries
         do is = 0, ns-1
           call xertst (0.le.bccon(is,ib), 'faulty input bccon')
           call xertst (0.le.bcmom(is,ib), 'faulty input bcmom')
+c         ORNL: time-dependent total particle flux
+          if (conpar_time_dep(is,ib)) then
+            call xertst (bccon(is,ib).eq.8,
+     .       'conpar_time_dep requires BCCON=8')
+            if (conpar_time_dep_func(is,ib)) then
+              call xertst (0.le.conpar_time_dep_case(is,ib).and.
+     .         conpar_time_dep_case(is,ib).le.5,
+     .         'faulty input conpar_time_dep_case')
+              select case (conpar_time_dep_case(is,ib))
+              case (1, 4, 5)
+                call xertst (
+     .           0.0_R8.lt.conpar_time_dep_param(3,is,ib),
+     .           'conpar_time_dep_param(3) must be positive')
+              end select
+            else
+              call xertst (1.le.conpar_time_dep_ndata(is,ib).and.
+     .         conpar_time_dep_ndata(is,ib).le.nconpardatamax,
+     .         'faulty input conpar_time_dep_ndata')
+              do ic = 2, conpar_time_dep_ndata(is,ib)
+                call xertst (conpar_time_dep_data(ic-1,1,is,ib).lt.
+     .           conpar_time_dep_data(ic,1,is,ib),
+     .           'conpar_time_dep_data times must increase')
+              enddo
+            endif
+          endif
         enddo
         call xertst (0.le.bcene(ib), 'faulty input bcene')
         call xertst (0.le.bceni(ib), 'faulty input bcene')

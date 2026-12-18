@@ -1216,6 +1216,9 @@ cwdk  now need to recompute full diamagnetic component for ud
      1       ' on ', BCCHAR(IB), boundary_location(ib),
      2       ' for species ',IS
           endif
+c         ORNL: time-dependent total particle flux
+          if (conpar_time_dep(is,ib)) CONPAR(IS,IB,1) =
+     .      conpar_time_dep_value(tim,is,ib)
           IF(BCCHAR(IB).EQ.'S') THEN
             US=0.0_R8
             DO IX = 1, BC_LIST_SIZE(IB)

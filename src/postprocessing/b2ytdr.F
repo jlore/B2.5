@@ -2641,6 +2641,41 @@ c       Power functions retain the boundary numbering and total W.
      >     write(99, hlp_frp)
      >    'CONPAR(0,',ib,',3)=',(conpar(is,ib,3),is=0,ns1-1)
         end do
+c       ORNL: the time-dependent particle flux keeps its species and
+c       boundary numbers on a new mesh. b2yt cannot carry it to a new
+c       species set.
+        if (any(conpar_time_dep(0:ns-1,1:nbc))) then
+          call xertst (same_bundling,
+     .     'b2yt cannot convert conpar_time_dep: set it again for'//
+     .     ' the new species')
+          do ib = 1, nbc1
+            do is = 0, ns1-1
+              if (.not.conpar_time_dep(is,ib)) cycle
+              write(99,'(1x,a,i2,a,i2,a)')
+     .         'CONPAR_TIME_DEP(',is,',',ib,')=.true.,'
+              if (conpar_time_dep_func(is,ib)) then
+                write(99,'(1x,a,i2,a,i2,a)')
+     .           'CONPAR_TIME_DEP_FUNC(',is,',',ib,')=.true.,'
+                write(99,'(1x,a,i2,a,i2,a,i2,a)')
+     .           'CONPAR_TIME_DEP_CASE(',is,',',ib,')=',
+     .           conpar_time_dep_case(is,ib),','
+                write(99,'(1x,a,i2,a,i2,a,1p,5(e24.16,'',''))')
+     .           'CONPAR_TIME_DEP_PARAM(1:5,',is,',',ib,')=',
+     .           conpar_time_dep_param(1:5,is,ib)
+              else
+                write(99,'(1x,a,i2,a,i2,a,i4,a)')
+     .           'CONPAR_TIME_DEP_NDATA(',is,',',ib,')=',
+     .           conpar_time_dep_ndata(is,ib),','
+                do ic = 1, conpar_time_dep_ndata(is,ib)
+                  write(99,
+     .             '(1x,a,i4,a,i2,a,i2,a,1p,2(e24.16,'',''))')
+     .             'CONPAR_TIME_DEP_DATA(',ic,',1:2,',is,',',ib,')=',
+     .             conpar_time_dep_data(ic,1:2,is,ib)
+                enddo
+              endif
+            enddo
+          enddo
+        endif
         do ib = 1, nbc1
           write(99, hlp_frb)
      .   'BCMOM(0,',ib,')=',(bcmom(is,ib),is=0,ns1-1)

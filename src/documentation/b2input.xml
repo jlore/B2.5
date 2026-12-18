@@ -6697,6 +6697,54 @@
 				</description>
 			</switch>
 			<switch>
+				<name>CONPAR_TIME_DEP</name>
+				<default>.false.</default>
+				<type>logical array of size (0:NS-1,NBC)</type>
+				<description>
+					ORNL-only. If true for species (is) on boundary (ib), the total particle flux CONPAR(is,ib,1) is set from a function of time or from a table. The flux of a time step is the value at the start of that step. Requires BCCON(is,ib)=8. The time is the B2.5 simulation time in seconds, including the restart time. b2yt keeps these settings, also when it converts to a new mesh, and stops if the species set changes.
+				</description>
+			</switch>
+			<switch>
+				<name>CONPAR_TIME_DEP_FUNC</name>
+				<default>.false.</default>
+				<type>logical array of size (0:NS-1,NBC)</type>
+				<description>
+					If CONPAR_TIME_DEP is true, selects an analytic function (CONPAR_TIME_DEP_CASE) when true and a table (CONPAR_TIME_DEP_DATA) when false.
+				</description>
+			</switch>
+			<switch>
+				<name>CONPAR_TIME_DEP_CASE</name>
+				<default>-1</default>
+				<type>integer array of size (0:NS-1,NBC)</type>
+				<description>
+					Analytic function for the total particle flux: 0 sine, 1 stair and ramp, 2 linear, 3 linear and sine, 4 stair, 5 triangle. The functions and the order of their parameters are those of TIME_DEP_PUFF_CASE, except that the triangle has no time shift and starts at its minimum (offset - amplitude) at time zero.
+				</description>
+			</switch>
+			<switch>
+				<name>CONPAR_TIME_DEP_PARAM</name>
+				<default>0.0</default>
+				<type>real array of size (10,0:NS-1,NBC)</type>
+				<description>
+					Parameters of the analytic function, in the order used by TIME_DEP_PUFF_PARAM: offset (particles/s) first, then amplitude or step size (particles/s) or slope (particles/s<sup>2</sup>), then frequency (Hz), step duration (s) or period (s), then phase (rad), then the slope of case 3. Only the first five entries are used. The step duration of cases 1 and 4 and the period of case 5 must be positive.
+				</description>
+			</switch>
+			<switch>
+				<name>CONPAR_TIME_DEP_NDATA</name>
+				<default>0</default>
+				<type>integer array of size (0:NS-1,NBC)</type>
+				<description>
+					Number of points in the table, from 1 to 100. Used only when CONPAR_TIME_DEP_FUNC is false.
+				</description>
+			</switch>
+			<switch>
+				<name>CONPAR_TIME_DEP_DATA</name>
+				<default>0.0</default>
+				<type>real array of size (100,2,0:NS-1,NBC)</type>
+				<description>
+					Table of the total particle flux. CONPAR_TIME_DEP_DATA(:,1,is,ib) holds strictly increasing times in seconds and CONPAR_TIME_DEP_DATA(:,2,is,ib) the flux in particles/s. The flux is interpolated linearly between points. Before the first time it holds the first value, and after the last time the last value.
+				</description>
+			</switch>
+			<switch>
 				<name>POTPAR</name>
 				<default>0.0</default>
 				<type>real array of size (NBC,2)</type>
