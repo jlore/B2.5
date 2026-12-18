@@ -2,7 +2,7 @@
 *.specification
 
       subroutine b2mndt (nout, nx, ny, ns, ismain, ismain0,
-     . nscx, iscx, itim, dtim, ntim, ierr)
+     . nscx, iscx, itim, dtim, ntim, fna_53, fne_53, ierr)
       use b2mod_output_ornl, only: output_level_ornl
       use b2mod_types
       use b2mod_geo
@@ -112,7 +112,11 @@
      *  acorpa(0:ns-1), acorua(0:ns-1), acorut,
      &  acorte, acorti, acorpo, nasum, na0sum,
      &  lnlam(-1:nx,-1:ny),                                             !srv 11.10.02
-     &  pz(-1:nx,-1:ny), rz(-1:nx,-1:ny), cssb(-1:nx,-1:ny,0:1),        !iyv 06.02.14
+     &  pz(-1:nx,-1:ny), rz(-1:nx,-1:ny), cssb(-1:nx,-1:ny,0:1)         !iyv 06.02.14
+*   ..output arguments: flows entering the total energy flux (b2xpen).
+*     Set by b2news_ / b2news_m, or below when ntim = 0; not set by
+*     b2news (style 0), whose total energy flux uses fna and fne.
+      real (kind=R8) ::
      &  fna_53(-1:nx,-1:ny,0:1,0:ns-1),
      &  fne_53(-1:nx,-1:ny,0:1)
 *   ..procedures
@@ -472,10 +476,12 @@ c therefore initialise here
      &       dtim, rxf, ier0, wrong_flow, ramp_call)                     !xpb
            else if (style.eq.1) then                                     !srv 01.07.08 {
             call b2news_(nx, ny, ns,
-     &       nscx, iscx, ismain, ismain0, dtim, rxf, ier0, ramp_call)    !srv 16.07.10 23.11.10
+     &       nscx, iscx, ismain, ismain0, dtim, rxf, ier0, ramp_call,    !srv 16.07.10 23.11.10
+     &       fna_53, fne_53)
            else if(style.eq.2) then                                      !srv 07.07.08 {
             call b2news_m(nx, ny, ns,
-     &       nscx, iscx, ismain, ismain0, dtim, rxf, ier0, ramp_call)    !srv 07.07.21 }
+     &       nscx, iscx, ismain, ismain0, dtim, rxf, ier0, ramp_call,    !srv 07.07.21 }
+     &       fna_53, fne_53)
            else if (style.eq.-1) then ! SOLPS4.x conversion run option
              ier0 = 0
            endif                                                         !srv 01.07.08 )

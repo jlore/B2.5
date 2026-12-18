@@ -2,7 +2,8 @@
 *.specification
 
       subroutine b2news_m (nx, ny, ns, nscx, iscx,
-     &  ismain, ismain0, dtim, rxf, ierr, ramp_call) !srv 23.11.10
+     &  ismain, ismain0, dtim, rxf, ierr, ramp_call,                     !srv 23.11.10
+     &  fna_53, fne_53)
       use b2mod_output_ornl, only: output_level_ornl
       use b2mod_types
       use b2mod_geo
@@ -102,8 +103,12 @@
      &  lnlam(-1:nx,-1:ny), zeff(-1:nx,-1:ny),                           !srv 05.07.17
      &  pz(-1:nx,-1:ny), rz(-1:nx,-1:ny), cssb(-1:nx,-1:ny,0:1),         !iyv 06.02.14
      &  zero(-1:nx,-1:ny),                                               !lk 31.01.08 {
+     &  rs(1:6)                                                          !srv 19.04.25
+*   ..output arguments: flows entering the total energy flux (b2xpen),
+*     returned so that the driver can recompute fht consistently
+      real (kind=R8) ::
      &  fna_53(-1:nx,-1:ny,0:1,0:ns-1),
-     &  fne_53(-1:nx,-1:ny,0:1), rs(1:6)                                 !srv 19.04.25
+     &  fne_53(-1:nx,-1:ny,0:1)
       logical solving(4), solvedum(0:NNREGMAX), solvedm2(0:NNREGMAX)
       logical first_pass_5, first_pass_7, first_pass_9, first_pass_11
       logical inverted_ua, new_matrix

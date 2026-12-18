@@ -200,7 +200,7 @@
       real (kind=R8), allocatable ::
      *  rsa(:,:,:), rra(:,:,:), rqa(:,:,:), rrd(:,:,:), rbr(:,:,:),
      *  rza0(:,:,:), rz20(:,:,:), rpt0(:,:,:), rpi0(:,:,:),
-     *  lnlam(:,:), cssb(:,:,:), fna_53(:,:,:,:)
+     *  lnlam(:,:), cssb(:,:,:), fna_53(:,:,:,:), fne_53(:,:,:)
       real (kind=R8), allocatable ::
      *  she0(:,:,:),
      1  sna0_ion(:,:,:,:), sna0_rec(:,:,:,:),
@@ -1250,7 +1250,9 @@ csw dec2013 allow for negative values; this is tweak to scale a specific species
      *  rza0(-1:nx,-1:ny,0:ns-1), rz20(-1:nx,-1:ny,0:ns-1),
      *  rpt0(-1:nx,-1:ny,0:ns-1), rpi0(-1:nx,-1:ny,0:ns-1),
      *  lnlam(-1:nx,-1:ny), cssb(-1:nx,-1:ny,0:1),
-     *  fna_53(-1:nx,-1:ny,0:1,0:ns-1))
+     *  fna_53(-1:nx,-1:ny,0:1,0:ns-1), fne_53(-1:nx,-1:ny,0:1))
+       fna_53 = 0.0_R8
+       fne_53 = 0.0_R8
        allocate(
      *  she0(-1:nx,-1:ny,0:3),
      1  sna0_ion(-1:nx,-1:ny,0:1,0:ns-1),
@@ -2550,7 +2552,7 @@ csw 09oct2012 set default potential already at this point (BCs)
      1                  itim,dteff,ntim,stack_ptr
           endif
           call b2mndt (nout, nx, ny, ns, ismain, ismain0,
-     &     nscx, iscx, itim, dtim, ntim, ierr)
+     &     nscx, iscx, itim, dtim, ntim, fna_53, fne_53, ierr)
 
           if(ierr.eq.10) then
             stack_ptr=stack_ptr+1
@@ -2675,9 +2677,20 @@ csw 09oct2012 set default potential already at this point (BCs)
      *    cvsa_uAdp_albe, cvsa_uBdp_al,
      5    fllim0fhi, fllimvisc, csig_cl, calf_cl,
      &    csig_stoch, chce_stoch)
-        call b2xpen (nx, ny, ns,
-     1    fna, fna, fne, fch, fhe, fhi, kinrgy, ua, cvsa, rpt,
-     2    te, ti, po, BoRiS, fhm, fhp, fhj, fht)
+*   ..total energy flux for the updated state, in the form of the solver
+*     that was used: b2news_ and b2news_m put the full convected
+*     enthalpy of the anomalous flows in fhe and fhi, so only the
+*     fna_53/fne_53 part of the flow is added (as in b2news_);
+*     b2news (style 0) adds fna and fne.
+        if (b2mndt_style.eq.1 .or. b2mndt_style.eq.2) then
+          call b2xpen (nx, ny, ns,
+     1      fna, fna_53, fne_53, fch, fhe, fhi, kinrgy, ua, cvsa, rpt,
+     2      te, ti, po, BoRiS, fhm, fhp, fhj, fht)
+        else
+          call b2xpen (nx, ny, ns,
+     1      fna, fna, fne, fch, fhe, fhi, kinrgy, ua, cvsa, rpt,
+     2      te, ti, po, BoRiS, fhm, fhp, fhj, fht)
+        endif
 *    ..produce time-dependent file if requested
         if (save_f31.lt.0) then
           write(fort31name,'(a,i8.8)') fort_lc//'31.', itim
@@ -4186,7 +4199,7 @@ cxpb Copy the IDS to a temporary location with the new DD and then bring it back
       deallocate(rsa, rra, rqa, rrd, rbr, rza0, rz20, rpt0, rpi0)
       deallocate(she0, sna0_ion, sna0_rec, smq0_ion, smq0_rec,
      .                 shi0_ion, shi0_rec)
-      deallocate(lnlam, cssb, fna_53)
+      deallocate(lnlam, cssb, fna_53, fne_53)
       call dealloc_b2mod_diag
       call dealloc_b2mod_ma28
       call pardiso_finish()
