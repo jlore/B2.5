@@ -1249,7 +1249,8 @@
         deallocate(isPrimaryXpoint)
 
       else if (allocated(mpg%strDiv).and.mpg%nStr.gt.0.and.
-     &         mpg%nDiv.gt.0) then
+     &         allocated(mpg%divFcP)) then
+!! Legacy grids construct target tables from strike-point mappings.
        mpg%ifdiv = 0
        mpg%ivdiv = 0
        do i = 1, maxval(mpg%strDiv)
