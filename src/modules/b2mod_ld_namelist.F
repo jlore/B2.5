@@ -25,7 +25,7 @@
       integer, allocatable, save :: nNodesInExternalRegion(:)
 #else
       integer NCOIL_MAX
-      parameter (NCOIL_MAX=20)
+      parameter (NCOIL_MAX=30)
       real (kind=R8), save :: R1(0:NCOIL_MAX - 1)
       real (kind=R8), save :: R2(0:NCOIL_MAX - 1)
       real (kind=R8), save :: Z1(0:NCOIL_MAX - 1)

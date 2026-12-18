@@ -22,9 +22,9 @@
 !
 
 ! NOTE: DEF_NXD should not include the additional cells to handle the cuts
-      integer, parameter :: DEF_NXD = 128
+      integer, parameter :: DEF_NXD = 251
       integer, parameter :: DEF_ISOEXTRA = 0
-      integer, parameter :: DEF_NYD = 36
+      integer, parameter :: DEF_NYD = 76
       integer, parameter :: DEF_NPHID = 1
       integer, parameter :: DEF_NATM = 6
       integer, parameter :: DEF_NMOL = 3
@@ -34,7 +34,7 @@
       integer, parameter :: DEF_NPLS = (DEF_NSD-DEF_NATM)+
      &                                 (DEF_NATM+DEF_NMOL)*
      &                                 (DEF_NATM+DEF_NMOL)
-      integer, parameter :: DEF_NLIM = 300
+      integer, parameter :: DEF_NLIM = 400
       integer, parameter :: DEF_NSTS = 50
       integer, parameter :: DEF_NTOR = 60
 !*** Max. number of groups of Eirene surfaces for which the data can
